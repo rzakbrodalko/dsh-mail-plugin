@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.7.1] - 2026-12-01
+
+### Fixed
+
+- Pending review drafts with attachments could fail `mail_draft_get` / `mail_draft_update` because optional detail fields were `undefined`. Draft detail now normalizes those fields to `null`, so the review draft can be read and revised again.
+
 ## [1.7.0] - 2026-11-22
 
 ### Added

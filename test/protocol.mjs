@@ -295,6 +295,7 @@ try {
   })
   assert.equal(reply.reviewRequired, true)
   assert.equal(reply.status, 'pending_review')
+  assert.equal(service.draftDetail(reply.draftId).approval, null)
   assert.equal(reply.contact.name, 'Partner Org')
   assert.equal(reply.recipientContacts[0].address, 'alice@partner.org')
   assert.equal(reply.recipientContacts[0].contact.relationship, 'client')
@@ -364,7 +365,7 @@ try {
   assert.equal(reused.attachments.length, 1)
   assert.equal(reused.attachments[0].filename, 'attachment.txt')
   assert.match(reused.html, /With attachment/)
-  assert.equal(reused.sentAt, undefined)
+  assert.equal(reused.sentAt, null)
   await service.rejectDraft(reused.id)
 
   fs.rmSync(directory, { recursive: true, force: true })

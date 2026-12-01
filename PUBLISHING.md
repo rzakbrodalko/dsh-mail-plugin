@@ -130,9 +130,9 @@ The index format is validated by `@deepseek-ai/dsh-plugin-market-index`. Each ve
 
 ## Release notes rule
 
-Every **minor** or **major** release needs an English note at `docs/releases/vX.Y.Z.md`, and the same text should be used for the GitHub release body. Patch releases may skip a separate note, but user-facing hotfixes still get a short one.
+`CHANGELOG.md` is the single source of truth. Every **minor** or **major** release gets a curated section there; the GitHub release body is the published snapshot of that section, optionally followed by install and verification details. Patch releases may skip a separate section, but user-facing hotfixes still get a short entry.
 
-The note should cover the user-visible changes, security/behavior implications, upgrade notes, installation, compatibility, and verification. Keep it consistent with `CHANGELOG.md`.
+Do not maintain `docs/releases/` or another parallel copy of the notes. The GitHub release is a publication surface, not a third source file.
 
 ## Release checklist
 
@@ -140,7 +140,7 @@ The note should cover the user-visible changes, security/behavior implications, 
 - [ ] `cordis.patch.yml` row name matches the package name
 - [ ] `engines.dsh` still matches the tested DSH version
 - [ ] tests pass
-- [ ] minor/major release note exists at `docs/releases/vX.Y.Z.md`
+- [ ] `CHANGELOG.md` has a section for this release and the GitHub release body matches it
 - [ ] `npm pack --dry-run` contains no secrets or tests
 - [ ] README security section is current
 - [ ] GitHub release and npm version match

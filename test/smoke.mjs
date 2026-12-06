@@ -168,7 +168,7 @@ const storedAttachments = await service.prepareOutgoingAttachments([sourceAttach
 assert.equal(storedAttachments.length, 1)
 assert.equal(storedAttachments[0].filename, 'source-proposal.pdf')
 assert.equal(storedAttachments[0].contentType, 'application/pdf')
-assert.ok(storedAttachments[0].path.startsWith(path.join(directory, 'outgoing', 'd-attach')))
+assert.ok(storedAttachments[0].path.startsWith(path.join(store.directory, 'outgoing', 'd-attach')))
 fs.rmSync(sourceAttachment)
 const loadedAttachments = await service.loadOutgoingAttachments({ attachments: storedAttachments })
 assert.equal(loadedAttachments.length, 1)
@@ -231,7 +231,7 @@ const retentionSettings = normalizeSettings({
 })
 const retentionStore = new MailStore(retentionDirectory)
 await retentionStore.saveSettings(retentionSettings)
-const outgoing = path.join(retentionDirectory, 'outgoing', 's1')
+const outgoing = path.join(retentionStore.directory, 'outgoing', 's1')
 fs.mkdirSync(outgoing, { recursive: true })
 fs.writeFileSync(path.join(outgoing, 'old.txt'), 'old')
 const draftAt = (id, status, stamp) => ({
@@ -247,6 +247,140 @@ await retentionStore.mutate(() => [
 assert.deepEqual(retentionStore.listDrafts().map(draft => draft.id).sort(), ['p1', 'r2', 's2'])
 assert.equal(fs.existsSync(outgoing), false)
 fs.rmSync(retentionDirectory, { recursive: true, force: true })
+
+// 10. Legacy single-account data migrates into an opaque account without deleting originals.
+const migrationDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-mail-migration-'))
+const legacyOutgoing = path.join(migrationDirectory, 'outgoing', 'legacy-draft')
+fs.mkdirSync(legacyOutgoing, { recursive: true })
+fs.writeFileSync(path.join(legacyOutgoing, 'contract.pdf'), 'legacy attachment')
+fs.writeFileSync(path.join(migrationDirectory, 'settings.json'), JSON.stringify(normalized, null, 2))
+fs.writeFileSync(path.join(migrationDirectory, 'drafts.json'), JSON.stringify({
+  version: 1,
+  drafts: [{
+    id: 'legacy-draft',
+    status: 'pending_review',
+    subject: 'Legacy',
+    to: [],
+    cc: [],
+    attachments: [{
+      filename: 'contract.pdf',
+      contentType: 'application/pdf',
+      size: 17,
+      path: path.join(legacyOutgoing, 'contract.pdf'),
+      sha256: 'legacy',
+    }],
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  }],
+}, null, 2))
+fs.writeFileSync(path.join(migrationDirectory, 'contacts.json'), JSON.stringify({
+  version: 1,
+  contacts: [{ id: 'legacy-contact', match: 'legacy@example.com', name: 'Legacy Contact' }],
+}, null, 2))
+fs.writeFileSync(path.join(migrationDirectory, 'watcher.json'), JSON.stringify({
+  enabled: false,
+  intervalSeconds: 60,
+  lastUid: 42,
+}, null, 2))
+
+const migratedStore = new MailStore(migrationDirectory)
+assert.match(migratedStore.getActiveAccountId(), /^acct-[a-f0-9]{12}$/)
+assert.equal(migratedStore.resolveAccountId('default'), migratedStore.getActiveAccountId())
+assert.equal(migratedStore.getSettings().account.address, 'a@b.com')
+assert.equal(migratedStore.getDraft('legacy-draft').subject, 'Legacy')
+assert.ok(migratedStore.getDraft('legacy-draft').attachments[0].path.startsWith(path.join(migratedStore.directory, 'outgoing')))
+assert.equal(fs.readFileSync(migratedStore.getDraft('legacy-draft').attachments[0].path, 'utf8'), 'legacy attachment')
+assert.equal(migratedStore.listContacts()[0].name, 'Legacy Contact')
+assert.equal(migratedStore.getWatcher().lastUid, 42)
+assert.ok(fs.existsSync(path.join(migrationDirectory, 'settings.json')))
+assert.ok(fs.existsSync(path.join(migrationDirectory, 'outgoing', 'legacy-draft', 'contract.pdf')))
+assert.equal(new MailStore(migrationDirectory).getAccounts().length, 1)
+fs.rmSync(migrationDirectory, { recursive: true, force: true })
+
+// 10b. A v2 registry that still contains the reserved "default" id is renamed once.
+const legacyV2Directory = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-mail-v2-default-'))
+const legacyV2Account = path.join(legacyV2Directory, 'accounts', 'default')
+fs.mkdirSync(legacyV2Account, { recursive: true })
+fs.writeFileSync(path.join(legacyV2Account, 'settings.json'), JSON.stringify(normalized, null, 2))
+fs.writeFileSync(path.join(legacyV2Directory, 'accounts.json'), JSON.stringify({
+  version: 1,
+  activeAccountId: 'default',
+  accounts: [{ id: 'default', label: 'Migrated mailbox', createdAt: '2026-01-01T00:00:00.000Z' }],
+}, null, 2))
+const migratedV2 = new MailStore(legacyV2Directory)
+assert.match(migratedV2.getActiveAccountId(), /^acct-[a-f0-9]{12}$/)
+assert.equal(migratedV2.resolveAccountId('default'), migratedV2.getActiveAccountId())
+assert.equal(migratedV2.getSettings().account.address, 'a@b.com')
+assert.equal(migratedV2.credentialMigrations.length, 1)
+assert.equal(migratedV2.credentialMigrations[0].from, 'mail-plugin/default')
+assert.ok(migratedV2.credentialMigrations[0].to.startsWith('mail-plugin/acct-'))
+assert.equal(JSON.parse(fs.readFileSync(path.join(legacyV2Directory, 'accounts.json'), 'utf8')).version, 2)
+assert.equal(fs.existsSync(path.join(legacyV2Directory, 'accounts', 'default')), false)
+fs.rmSync(legacyV2Directory, { recursive: true, force: true })
+
+// 11. Multiple account directories and active-account switching.
+const multiDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-mail-accounts-'))
+const multiStore = new MailStore(multiDirectory)
+assert.equal(multiStore.credentialKey, `mail-plugin/${multiStore.getActiveAccountId()}`)
+const homeAccount = await multiStore.createAccount('Home')
+assert.match(homeAccount.id, /^acct-[a-f0-9]{12}$/)
+assert.equal(multiStore.getAccounts().length, 2)
+const homeStore = new MailStore(multiDirectory, homeAccount.id)
+assert.equal(homeStore.credentialKey, `mail-plugin/${homeAccount.id}`)
+assert.equal(homeStore.getSettings().account.name, 'Home')
+assert.equal(homeStore.getSettings().account.address, '')
+await multiStore.setActiveAccount(homeAccount.id)
+assert.equal(new MailStore(multiDirectory).getActiveAccountId(), homeAccount.id)
+const unicodeAccount = await multiStore.createAccount('Żółciński Sławuś')
+assert.equal(unicodeAccount.label, 'Żółciński Sławuś')
+assert.match(unicodeAccount.id, /^acct-[a-f0-9]{12}$/)
+await multiStore.deleteAccount(unicodeAccount.id)
+assert.equal(fs.existsSync(path.join(multiDirectory, 'accounts', unicodeAccount.id)), false)
+assert.equal(multiStore.getAccounts().some(account => account.id === unicodeAccount.id), false)
+await multiStore.deleteAccount(homeAccount.id)
+await assert.rejects(() => multiStore.deleteAccount(multiStore.getActiveAccountId()), /At least one mail account/)
+fs.rmSync(multiDirectory, { recursive: true, force: true })
+
+// 12. Tools expose an optional account selector and resolve an account-scoped service.
+const toolDefs = service.tools()
+assert.equal(toolDefs.find(tool => tool.name === 'mail_list').parameters.properties.account.type, 'string')
+const toolAccount = await service.store.createAccount('Tool account')
+const toolService = service.forAccount(toolAccount.id)
+assert.equal(toolService.store.getSettings().account.name, 'Tool account')
+assert.equal(toolService.store.getActiveAccountId(), toolAccount.id)
+
+// 13. Account session creation via the AgentFactory seam.
+const sessionDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-mail-session-'))
+const liveAgents = new Map()
+let createdSessionOptions
+const fakeCtx = {
+  get(name) {
+    if (name === 'agents') return { get: id => liveAgents.get(id) }
+    if (name === 'agentDefaultModel') return { currentSelection: () => ({ provider: 'test-provider', model: 'test-model' }) }
+    if (name === 'agentLoop') {
+      return {
+        createAgent: async (_ctx, options) => {
+          createdSessionOptions = options
+          const handle = { agent: { id: options.sessionId }, dispose: async () => {} }
+          liveAgents.set(options.sessionId, handle.agent)
+          return handle
+        },
+      }
+    }
+    return undefined
+  },
+}
+const sessionService = new MailService(fakeCtx, {})
+sessionService.store = new MailStore(sessionDirectory)
+const createdSession = await sessionService.ensureAccountSession(sessionService.store.getActiveAccountId())
+assert.equal(createdSession.created, true)
+assert.equal(createdSessionOptions.agentOptions.provider, 'test-provider')
+assert.equal(createdSessionOptions.agentOptions.model, 'test-model')
+assert.equal(sessionService.store.getAccounts()[0].sessionId, createdSession.sessionId)
+const existingSession = await sessionService.ensureAccountSession(sessionService.store.getActiveAccountId())
+assert.equal(existingSession.created, false)
+assert.equal(existingSession.sessionId, createdSession.sessionId)
+fs.rmSync(sessionDirectory, { recursive: true, force: true })
 
 fs.rmSync(directory, { recursive: true, force: true })
 console.log('All mail plugin smoke tests passed')

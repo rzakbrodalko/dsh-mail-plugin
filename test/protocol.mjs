@@ -368,6 +368,20 @@ try {
   assert.equal(reused.sentAt, null)
   await service.rejectDraft(reused.id)
 
+  // Account creation and switching rebind the account-scoped store.
+  const accountDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-mail-accounts-protocol-'))
+  const accountService = new MailService({ get: () => undefined }, {})
+  accountService.store = new MailStore(accountDirectory)
+  const createdAccount = await accountService.createAccount('Home')
+  assert.match(createdAccount.accountId, /^acct-[a-f0-9]{12}$/)
+  assert.equal(createdAccount.account.name, 'Home')
+  assert.equal(createdAccount.accounts.length, 2)
+  const firstAccountId = createdAccount.accounts[0].id
+  const switchedStatus = await accountService.switchAccount(firstAccountId)
+  assert.equal(switchedStatus.accountId, firstAccountId)
+  assert.equal(switchedStatus.accounts.length, 2)
+  fs.rmSync(accountDirectory, { recursive: true, force: true })
+
   fs.rmSync(directory, { recursive: true, force: true })
   console.log('IMAP/SMTP integration tests passed')
 } finally {

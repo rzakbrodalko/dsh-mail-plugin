@@ -38,6 +38,19 @@ window.__ModuleLoader__.load({
       'Draft rejected.': '草稿已拒绝。',
       'Loading settings…': '正在加载设置…',
       'Mailbox settings saved.': '邮箱设置已保存。',
+      'Accounts': '账户',
+      'Add account': '添加账户',
+      'Account name': '账户名称',
+      'Account session': '账户会话',
+      'Account session ready: {id}': '账户会话已就绪：{id}',
+      'Workspace': '工作区',
+      'No workspaces': '没有工作区',
+      'Create session': '创建会话',
+      'Delete account': '删除账户',
+      'Account deleted.': '账户已删除。',
+      'Create account': '创建账户',
+      'Cancel': '取消',
+      'New account created.': '已创建新账户。',
       'Connect a mailbox': '连接邮箱',
       'Add the mailbox address, IMAP and SMTP servers, and password. The password is kept in the DSH credential store, never in the plugin configuration.': '填写邮箱地址、IMAP 和 SMTP 服务器以及密码。密码保存在 DSH 凭据存储中，不会写入插件配置。',
       'Open settings': '打开设置',
@@ -362,6 +375,12 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = useState(false)
       const [error, setError] = useState('')
       const [notice, setNotice] = useState('')
+      const [addingAccount, setAddingAccount] = useState(false)
+      const [newAccountLabel, setNewAccountLabel] = useState('')
+      const [sessionForm, setSessionForm] = useState(false)
+      const [sessionWorkspaces, setSessionWorkspaces] = useState([])
+      const [sessionWorkspaceId, setSessionWorkspaceId] = useState('')
+      const [deleteAccountConfirm, setDeleteAccountConfirm] = useState(false)
       const selectedRef = useRef(null)
       selectedRef.current = selectedId
 
@@ -465,11 +484,120 @@ window.__ModuleLoader__.load({
       const pending = [...lists.pending, ...(lists.approved ?? []), ...lists.failed]
       const loading = status === null
       const configured = status?.configured === true
+      const accounts = status?.accounts ?? []
+      const activeAccountId = status?.accountId ?? ''
       const accountLabel = loading
         ? t('Loading…')
         : configured
           ? (status.account.name ? `${status.account.name} <${status.account.address}>` : status.account.address)
           : t('Not configured')
+
+      async function switchAccount(id) {
+        if (id === activeAccountId) return
+        setBusy(true)
+        setError('')
+        setNotice('')
+        try {
+          const next = await call('accounts/switch', { id })
+          setStatus(next)
+          setDeleteAccountConfirm(false)
+          setSelectedId(null)
+          setDetail(null)
+          selectedRef.current = null
+          await refresh()
+        } catch (failure) {
+          setError(failure instanceof Error ? failure.message : String(failure))
+        } finally {
+          setBusy(false)
+        }
+      }
+
+      async function addAccount(event) {
+        event?.preventDefault()
+        const label = newAccountLabel.trim()
+        if (label === '') return
+        setBusy(true)
+        setError('')
+        setNotice('')
+        try {
+          const next = await call('accounts/create', { label })
+          setStatus(next)
+          setDeleteAccountConfirm(false)
+          setSelectedId(null)
+          setDetail(null)
+          selectedRef.current = null
+          setNewAccountLabel('')
+          setAddingAccount(false)
+          await refresh()
+          setNotice(t('New account created.'))
+        } catch (failure) {
+          setError(failure instanceof Error ? failure.message : String(failure))
+        } finally {
+          setBusy(false)
+        }
+      }
+
+      async function deleteAccount() {
+        if (!deleteAccountConfirm) {
+          setDeleteAccountConfirm(true)
+          return
+        }
+        setBusy(true)
+        setError('')
+        setNotice('')
+        try {
+          const next = await call('accounts/delete', { id: activeAccountId })
+          setStatus(next)
+          setSelectedId(null)
+          setDetail(null)
+          selectedRef.current = null
+          setDeleteAccountConfirm(false)
+          await refresh()
+          setNotice(t('Account deleted.'))
+        } catch (failure) {
+          setError(failure instanceof Error ? failure.message : String(failure))
+        } finally {
+          setBusy(false)
+        }
+      }
+
+      async function ensureAccountSession() {
+        setBusy(true)
+        setError('')
+        setNotice('')
+        try {
+          const result = await call('accounts/session', {
+            id: activeAccountId,
+            ...(sessionWorkspaceId === '' ? {} : { workspaceId: sessionWorkspaceId }),
+          })
+          setSessionForm(false)
+          await refresh()
+          setNotice(fill(t('Account session ready: {id}'), { id: result.sessionId }))
+        } catch (failure) {
+          setError(failure instanceof Error ? failure.message : String(failure))
+        } finally {
+          setBusy(false)
+        }
+      }
+
+      async function openSessionForm() {
+        setError('')
+        setNotice('')
+        setSessionForm(true)
+        try {
+          const result = await call('workspaces/list')
+          const workspaces = result?.workspaces ?? []
+          setSessionWorkspaces(workspaces)
+          const account = accounts.find(entry => entry.id === activeAccountId)
+          const preferred = account?.workspaceId
+            ?? workspaces.find(workspace => /[\\/]default-workspace$/.test(workspace.path))?.id
+            ?? workspaces[0]?.id
+            ?? ''
+          setSessionWorkspaceId(preferred)
+        } catch (failure) {
+          setError(failure instanceof Error ? failure.message : String(failure))
+        }
+      }
 
       return h('div', { className: 'dsh-mail-page' },
         h('style', null, CSS),
@@ -479,6 +607,40 @@ window.__ModuleLoader__.load({
             h('span', { className: configured || loading ? 'dsh-mail-account' : 'dsh-mail-account is-off' }, accountLabel),
           ),
           h('div', { className: 'dsh-mail-head-actions' },
+            accounts.length > 0
+              ? h('select', {
+                className: 'dsh-mail-input dsh-mail-account-select',
+                value: activeAccountId,
+                disabled: busy,
+                onChange: event => { void switchAccount(event.target.value) },
+                'aria-label': t('Accounts'),
+              }, accounts.map(account => h('option', { key: account.id, value: account.id }, account.label)))
+              : null,
+            h('button', {
+              type: 'button',
+              className: 'dsh-mail-button is-quiet',
+              onClick: () => {
+                setError('')
+                setNotice('')
+                setNewAccountLabel('')
+                setAddingAccount(true)
+              },
+              disabled: busy,
+            }, t('Add account')),
+            h('button', {
+              type: 'button',
+              className: 'dsh-mail-button is-quiet',
+              onClick: () => { void openSessionForm() },
+              disabled: busy,
+            }, t('Account session')),
+            accounts.length > 1 && activeAccountId !== ''
+              ? h('button', {
+                type: 'button',
+                className: 'dsh-mail-button is-danger',
+                onClick: () => { void deleteAccount() },
+                disabled: busy,
+              }, deleteAccountConfirm ? t('Confirm delete') : t('Delete account'))
+              : null,
             lists.pending.length > 0
               ? h('span', { className: 'dsh-mail-badge is-warn' }, fill(t('{count} awaiting review'), { count: lists.pending.length }))
               : null,
@@ -490,6 +652,62 @@ window.__ModuleLoader__.load({
             }, t('Refresh')),
           ),
         ),
+        addingAccount
+          ? h('form', { className: 'dsh-mail-add-account', onSubmit: addAccount },
+            h('label', { className: 'dsh-mail-field dsh-mail-add-account-field' },
+              h('span', { className: 'dsh-mail-label' }, t('Account name')),
+              h('input', {
+                className: 'dsh-mail-input',
+                value: newAccountLabel,
+                autoFocus: true,
+                onChange: event => setNewAccountLabel(event.target.value),
+                placeholder: t('Account name'),
+              }),
+            ),
+            h('div', { className: 'dsh-mail-actions' },
+              h('button', { type: 'submit', className: 'dsh-mail-button is-primary', disabled: busy || newAccountLabel.trim() === '' }, t('Create account')),
+              h('button', {
+                type: 'button',
+                className: 'dsh-mail-button',
+                disabled: busy,
+                onClick: () => { setAddingAccount(false); setNewAccountLabel('') },
+              }, t('Cancel')),
+            ),
+          )
+          : null,
+        sessionForm
+          ? h('form', {
+            className: 'dsh-mail-add-account',
+            onSubmit: event => { event.preventDefault(); void ensureAccountSession() },
+          },
+          h('label', { className: 'dsh-mail-field dsh-mail-add-account-field' },
+            h('span', { className: 'dsh-mail-label' }, t('Workspace')),
+            h('select', {
+              className: 'dsh-mail-input',
+              value: sessionWorkspaceId,
+              onChange: event => setSessionWorkspaceId(event.target.value),
+              disabled: busy || sessionWorkspaces.length === 0,
+            },
+            sessionWorkspaces.length === 0
+              ? h('option', { value: '' }, t('No workspaces'))
+              : sessionWorkspaces.map(workspace => h('option', { key: workspace.id, value: workspace.id }, `${workspace.title} — ${workspace.path}`)),
+            ),
+          ),
+          h('div', { className: 'dsh-mail-actions' },
+            h('button', {
+              type: 'submit',
+              className: 'dsh-mail-button is-primary',
+              disabled: busy || sessionWorkspaceId === '',
+            }, t('Create session')),
+            h('button', {
+              type: 'button',
+              className: 'dsh-mail-button',
+              disabled: busy,
+              onClick: () => { setSessionForm(false); setSessionWorkspaceId('') },
+            }, t('Cancel')),
+          ),
+          )
+          : null,
         h('nav', { className: 'dsh-mail-tabs', role: 'tablist' },
           h('button', {
             type: 'button', role: 'tab', 'aria-selected': tab === 'review',
@@ -637,13 +855,13 @@ window.__ModuleLoader__.load({
           ),
         ),
         h('div', { className: tab === 'contacts' ? 'dsh-mail-scroll' : 'dsh-mail-scroll is-hidden' },
-          h(ContactsPanel, { call, t, active: tab === 'contacts' }),
+          h(ContactsPanel, { call, t, active: tab === 'contacts', accountId: status?.accountId ?? '' }),
         ),
         h('div', { className: tab === 'settings' ? 'dsh-mail-scroll' : 'dsh-mail-scroll is-hidden' },
           status === null
             ? h('p', { className: 'dsh-mail-empty' }, t('Loading settings…'))
             : h(SettingsForm, {
-              key: status.updatedAt ?? 'new',
+              key: `${status.accountId ?? ''}:${status.updatedAt ?? 'new'}`,
               status,
               call,
               busy,
@@ -1218,7 +1436,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function ContactsPanel({ call, t, active }) {
+    function ContactsPanel({ call, t, active, accountId }) {
       const [contacts, setContacts] = useState([])
       const [selectedId, setSelectedId] = useState(null)
       const [draft, setDraft] = useState(null)
@@ -1254,7 +1472,7 @@ window.__ModuleLoader__.load({
 
       useEffect(() => {
         if (active) void load()
-      }, [active])
+      }, [active, accountId])
 
       useEffect(() => {
         if (notice === '') return undefined
@@ -1716,6 +1934,10 @@ window.__ModuleLoader__.load({
 .dsh-mail-account{color:var(--dsw-alias-label-secondary);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:52vw}
 .dsh-mail-account.is-off{color:var(--dsw-alias-state-warn-primary)}
 .dsh-mail-head-actions{display:flex;align-items:center;gap:10px;flex:none}
+.dsh-mail-account-select{max-width:190px;padding-top:5px;padding-bottom:5px}
+.dsh-mail-add-account{margin:10px clamp(20px,4vw,44px) 0;padding:10px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-2);display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.dsh-mail-add-account-field{flex:1;min-width:220px;margin:0}
+.dsh-mail-add-account .dsh-mail-actions{margin:0}
 .dsh-mail-badge{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);white-space:nowrap}
 .dsh-mail-badge.is-warn{color:var(--dsw-alias-state-warn-primary);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 12%,transparent)}
 .dsh-mail-tabs{display:flex;gap:2px;padding:8px clamp(20px,4vw,44px) 0;border-bottom:1px solid var(--dsw-alias-border-l1)}
@@ -1819,9 +2041,9 @@ window.__ModuleLoader__.load({
 .dsh-mail-button:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2);border-color:var(--dsw-alias-border-l2);color:var(--dsw-alias-label-primary)}
 .dsh-mail-button:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
 .dsh-mail-button:disabled{opacity:.5;cursor:default}
-.dsh-mail-button.is-primary{background:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary);color:#fff}
-.dsh-mail-button.is-primary:hover:not(:disabled){background:color-mix(in srgb,var(--dsw-alias-brand-primary) 86%,#000);border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 86%,#000);color:#fff}
-.dsh-mail-button.is-primary:active:not(:disabled){background:color-mix(in srgb,var(--dsw-alias-brand-primary) 76%,#000);border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 76%,#000);color:#fff}
+.dsh-mail-button.is-primary{background:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base)}
+.dsh-mail-button.is-primary:hover:not(:disabled){background:color-mix(in srgb,var(--dsw-alias-brand-primary) 86%,#000);border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 86%,#000);color:var(--dsw-alias-bg-base)}
+.dsh-mail-button.is-primary:active:not(:disabled){background:color-mix(in srgb,var(--dsw-alias-brand-primary) 76%,#000);border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 76%,#000);color:var(--dsw-alias-bg-base)}
 .dsh-mail-button.is-danger{color:var(--dsw-alias-state-error-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 40%,transparent)}
 .dsh-mail-button.is-danger:hover:not(:disabled){background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 10%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 55%,transparent);color:var(--dsw-alias-state-error-primary)}
 .dsh-mail-button.is-quiet{border-color:transparent;background:transparent;color:var(--dsw-alias-label-secondary)}

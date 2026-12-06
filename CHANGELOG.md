@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.8.0] - 2026-12-06
+
+### Added
+
+- **Account registry and per-account storage**: `accounts.json` plus `accounts/<id>/` for settings, drafts, contacts, watcher state, attachments, and outgoing files.
+- **Opaque account ids**: every account uses an `acct-<12 hex>` id generated with `crypto.randomUUID`; directory names never derive from labels, diacritics, or e-mail addresses.
+- One-way migration of the legacy single-account layout into an opaque account. The old `default` id becomes a compatibility alias; legacy files remain as a backup; draft attachment paths and the `mail-plugin/default` credential are migrated.
+
+### Changed
+
+- All accounts are peers and use `mail-plugin/<id>` credentials. **Delete account** removes any account except the last remaining one.
+- The header account selector switches the active context, and **Add account** creates an empty account. **Account session** creates or resumes a DSH session bound to the account in the selected Workspace; tools resolve an explicit `account` first, then the calling session's account, then the active account. The watcher wakes the bound session when it is live.
+
 ## [1.7.1] - 2026-12-01
 
 ### Fixed

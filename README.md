@@ -34,7 +34,7 @@ Works with any standard IMAP4rev1 + SMTP submission server that supports LOGIN o
 Install the package through **Plugins → Add plugin** and use the package spec:
 
 ```text
-dsh-mail-plugin@1.7.1
+dsh-mail-plugin@1.8.0
 ```
 
 The equivalent agent operation is `plugin_manager` with `action: "install_bundle"` and that spec as `target`. Installation is profile-wide and survives restart.
@@ -52,6 +52,10 @@ Use a full commit, not a branch or tag, so DSH can update the bundle later. The 
 ### Local development
 
 Install the checkout as a local bundle through **Plugins → Add plugin**, or with `plugin_manager` using the absolute package directory as `target`. A linked install reads the files in place; restart or re-enable the row after changing Host code.
+
+### Account storage
+
+Starting with 1.8, mailbox data lives under `$DSH_HOME/mail-plugin/accounts/<id>/`. New account ids are opaque (`acct-<12 hex>`); labels are display-only. Existing single-account data is migrated automatically into a new opaque account, with the old `default` id kept only as a compatibility alias; the old files are kept as a backup. All accounts are peers: the header account selector switches the active context, **Add account** creates an empty account, and **Delete account** removes any account except the last remaining one. **Account session** creates or resumes a DSH session bound to the active account in the Workspace you choose; its mail tools default to that account, and the watcher wakes it when it is live. Tools accept an optional `account` id. Per-thread session routing is follow-up work. See `docs/DETAIL.md` for migration and downgrade caveats.
 
 ## Setup
 
@@ -72,7 +76,7 @@ Install the checkout as a local bundle through **Plugins → Add plugin**, or wi
    - **Attachments** — a draft with any outgoing attachment always waits for review, regardless of this setting.
 6. Optionally enable **Automatic replies** and choose a polling interval.
 
-The password is written to the DSH credential store as `mail-plugin/default`. Settings, drafts, and watcher state are stored under `$DSH_HOME/mail-plugin/` (normally `~/.dsh/mail-plugin/`).
+The password is written to the DSH credential store as `mail-plugin/<account-id>`. Settings, drafts, and watcher state are stored under `$DSH_HOME/mail-plugin/` (normally `~/.dsh/mail-plugin/`).
 
 ## Using it
 
@@ -256,7 +260,7 @@ For the full threat model, reporting process, and hardening checklist, see [SECU
 - The password is kept in the DSH credential store, not in the plugin configuration, session log, or repository.
 - The password is sent only to the configured IMAP/SMTP servers. Use TLS; selecting `None` sends credentials in plaintext.
 - Use a dedicated app password where the provider supports one. Revoke it if the machine or profile is compromised.
-- Removing the plugin does not delete the stored credential, settings, or drafts. Clean `$DSH_HOME/mail-plugin/` and the `mail-plugin/default` credential record if needed.
+- Removing the plugin does not delete stored credentials, settings, or drafts. Clean `$DSH_HOME/mail-plugin/` and the `mail-plugin/<account-id>` credential records if needed.
 
 ### Automatic sending
 

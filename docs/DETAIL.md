@@ -22,7 +22,53 @@ Read a mailbox over IMAP and send reviewed, multipart HTML replies from a DeepSe
 - **Contact profiles** — in **Mail → Contacts**, describe who an address or domain is: name, relationship, language, tone, and notes. Exact addresses win over domains, and domain entries cover subdomains. A green badge marks exact addresses and a blue badge marks domains. Profiles only guide language and tone; they never change trust or review authorization. `mail_list`, `mail_read`, and `mail_reply` include the applicable profile, and `mail_contacts` can look one up.
 - **Send** — `mail_send` delivers an approved draft over SMTP and appends a copy to the configured Sent folder when the server permits it. It refuses drafts that are still awaiting review or were rejected.
 
+## Account contexts and migration
+
+The 1.8 storage layout gives each mailbox its own peer account directory:
+
+```text
+$DSH_HOME/mail-plugin/
+  accounts.json
+  accounts/
+    acct-7f3a9c2e1b4d/
+      settings.json
+      drafts.json
+      contacts.json
+      watcher.json
+      attachments/
+      outgoing/
+```
+
+`accounts.json` records account ids, labels, the active account, compatibility aliases, and the credential migrations still pending. Account ids are opaque (`acct-<12 hex>`), generated independently of the user-visible label, so diacritics, spaces, e-mail addresses, and renames never touch directory names. A store instance is bound to one account, so settings, review policy, contacts, drafts, attachments, and watcher state are account-local.
+
+There is no special runtime account. A fresh install creates one ordinary opaque account; **Add account** creates another one. Every account can be renamed or deleted through the same paths, with one common rule: at least one account must remain.
+
+### One-way migration
+
+On first start without `accounts.json`, legacy v1 data is copied into a new opaque account:
+
+- settings, drafts, contacts, and watcher state are copied;
+- `outgoing/` and `attachments/` are copied;
+- draft attachment paths are rewritten to the account directory;
+- the legacy `default` id becomes a compatibility alias for the new id;
+- the old `mail-plugin/default` credential is moved to `mail-plugin/<new-id>`;
+- the legacy files and directories remain untouched as a backup;
+- `migratedFrom: "v1"` is recorded in `accounts.json`.
+
+A registry that still contains the old `default` or another pre-opaque id is renamed once. Its directory is moved, draft paths are rewritten, and the old id is kept in `aliases` so tools using `account: "default"` keep working. The alias is compatibility data, not an account.
+
+Migration is idempotent and one-way. A 1.7.x plugin cannot read the v2 layout; the legacy root files are the downgrade backup.
+
+When the user chooses **Account session**, the plugin shows a Workspace picker, creates a DSH session in the selected Workspace with the default model or resumes the recorded session, and stores its id on the account. The picker preselects the account's recorded Workspace, then `default-workspace`, then the first registered Workspace. Mail tools resolve an explicit `account` first, then the calling session's bound account, then the active account. The watcher prefers the live bound session over the generic watcher target.
+
+**Delete account** removes the account directory, deletes its `mail-plugin/<id>` credential, and archives the bound DSH session when one exists. The only restriction is that the last remaining account cannot be deleted. Edits made inside an already-archived session are retained by DSH, not by the mail account.
+
+Compatibility: the header account selector switches the active account. Settings, contacts, drafts, Review, and the active watcher status follow that context. Tools accept an optional `account` id and default to the active account; enabled account watchers are polled by one timer. A per-session/per-account tool scope is follow-up work.
+
+Downgrade caveat: after the v2 layout has been written, a 1.7.x plugin reads the legacy files, which are not updated by 1.8. New changes made in 1.8 are not visible after a downgrade.
+
 ## Configure the mailbox
+
 
 Open **Mail → Settings** in the left sidebar and fill in:
 

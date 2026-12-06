@@ -317,5 +317,38 @@ const toolService = service.forAccount(toolAccount.id)
 assert.equal(toolService.store.getSettings().account.name, 'Tool account')
 assert.equal(toolService.store.getActiveAccountId(), toolAccount.id)
 
+// 13. Account session creation via the AgentFactory seam.
+const sessionDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-mail-session-'))
+const liveAgents = new Map()
+let createdSessionOptions
+const fakeCtx = {
+  get(name) {
+    if (name === 'agents') return { get: id => liveAgents.get(id) }
+    if (name === 'agentDefaultModel') return { currentSelection: () => ({ provider: 'test-provider', model: 'test-model' }) }
+    if (name === 'agentLoop') {
+      return {
+        createAgent: async (_ctx, options) => {
+          createdSessionOptions = options
+          const handle = { agent: { id: options.sessionId }, dispose: async () => {} }
+          liveAgents.set(options.sessionId, handle.agent)
+          return handle
+        },
+      }
+    }
+    return undefined
+  },
+}
+const sessionService = new MailService(fakeCtx, {})
+sessionService.store = new MailStore(sessionDirectory)
+const createdSession = await sessionService.ensureAccountSession('default')
+assert.equal(createdSession.created, true)
+assert.equal(createdSessionOptions.agentOptions.provider, 'test-provider')
+assert.equal(createdSessionOptions.agentOptions.model, 'test-model')
+assert.equal(sessionService.store.getAccounts()[0].sessionId, createdSession.sessionId)
+const existingSession = await sessionService.ensureAccountSession('default')
+assert.equal(existingSession.created, false)
+assert.equal(existingSession.sessionId, createdSession.sessionId)
+fs.rmSync(sessionDirectory, { recursive: true, force: true })
+
 fs.rmSync(directory, { recursive: true, force: true })
 console.log('All mail plugin smoke tests passed')

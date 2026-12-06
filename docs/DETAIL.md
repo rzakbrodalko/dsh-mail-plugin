@@ -39,7 +39,9 @@ $DSH_HOME/mail-plugin/
       outgoing/
 ```
 
-`accounts.json` records account ids, labels, and the active account. A store instance is bound to one account, so settings, review policy, contacts, drafts, attachments, and watcher state are account-local.
+`accounts.json` records account ids, labels, the active account, and an optional `sessionId`. A store instance is bound to one account, so settings, review policy, contacts, drafts, attachments, and watcher state are account-local.
+
+When the user chooses **Account session**, the plugin creates a DSH session with the default model or resumes the recorded session, and stores its id on the account. Mail tools resolve an explicit `account` first, then the calling session's bound account, then the active account. The watcher prefers the live bound session over the generic watcher target.
 
 On first start without `accounts.json`, an existing single-account layout is migrated automatically into `accounts/default/`:
 

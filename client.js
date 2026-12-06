@@ -41,6 +41,8 @@ window.__ModuleLoader__.load({
       'Accounts': '账户',
       'Add account': '添加账户',
       'Account name': '账户名称',
+      'Account session': '账户会话',
+      'Account session ready: {id}': '账户会话已就绪：{id}',
       'Create account': '创建账户',
       'Cancel': '取消',
       'New account created.': '已创建新账户。',
@@ -524,6 +526,21 @@ window.__ModuleLoader__.load({
         }
       }
 
+      async function ensureAccountSession() {
+        setBusy(true)
+        setError('')
+        setNotice('')
+        try {
+          const result = await call('accounts/session', { id: activeAccountId })
+          await refresh()
+          setNotice(fill(t('Account session ready: {id}'), { id: result.sessionId }))
+        } catch (failure) {
+          setError(failure instanceof Error ? failure.message : String(failure))
+        } finally {
+          setBusy(false)
+        }
+      }
+
       return h('div', { className: 'dsh-mail-page' },
         h('style', null, CSS),
         h('header', { className: 'dsh-mail-head' },
@@ -552,6 +569,12 @@ window.__ModuleLoader__.load({
               },
               disabled: busy,
             }, t('Add account')),
+            h('button', {
+              type: 'button',
+              className: 'dsh-mail-button is-quiet',
+              onClick: () => { void ensureAccountSession() },
+              disabled: busy,
+            }, t('Account session')),
             lists.pending.length > 0
               ? h('span', { className: 'dsh-mail-badge is-warn' }, fill(t('{count} awaiting review'), { count: lists.pending.length }))
               : null,

@@ -51,7 +51,7 @@ On first start without `accounts.json`, an existing single-account layout is mig
 
 Migration is idempotent. It never deletes the legacy layout.
 
-Compatibility: the header account selector switches the active account. Settings, contacts, drafts, Review, and the active watcher follow that context. **Add account** creates an empty account with default settings. Tools accept an optional `account` id and default to the active account; a per-session/per-account tool scope is follow-up work.
+Compatibility: the header account selector switches the active account. Settings, contacts, drafts, Review, and the active watcher status follow that context. **Add account** creates an empty account with default settings. Tools accept an optional `account` id and default to the active account; enabled account watchers are polled by one timer. A per-session/per-account tool scope is follow-up work.
 
 The default account keeps the existing credential key `mail-plugin/default`; new accounts use `mail-plugin/accounts/<id>`.
 

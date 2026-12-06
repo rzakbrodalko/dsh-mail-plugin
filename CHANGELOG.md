@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 
 - **Account registry and per-account storage**: `accounts.json` plus `accounts/<id>/` for settings, drafts, contacts, watcher state, attachments, and outgoing files.
+- **Opaque account ids**: new accounts use `acct-<12 hex>` ids generated with `crypto.randomUUID`, so directory names never derive from labels, diacritics, or e-mail addresses.
 - Automatic, idempotent migration of the legacy single-account layout into `accounts/default/`; legacy files remain as a backup and draft attachment paths are remapped.
 
 ### Changed

@@ -373,7 +373,7 @@ try {
   const accountService = new MailService({ get: () => undefined }, {})
   accountService.store = new MailStore(accountDirectory)
   const createdAccount = await accountService.createAccount('Home')
-  assert.equal(createdAccount.accountId, 'home')
+  assert.match(createdAccount.accountId, /^acct-[a-f0-9]{12}$/)
   assert.equal(createdAccount.account.name, 'Home')
   assert.equal(createdAccount.accounts.length, 2)
   const defaultStatus = await accountService.switchAccount('default')

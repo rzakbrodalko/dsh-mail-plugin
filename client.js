@@ -418,8 +418,10 @@ window.__ModuleLoader__.load({
             ...(nextLists.rejected ?? []),
           ].map(draft => draft.id)
           const current = preferredId ?? selectedRef.current
-          const nextId = current !== null && reviewIds.includes(current) ? current : (activeIds[0] ?? null)
-          selectDraft(nextId)
+          const nextId = preferredId !== undefined
+            ? (preferredId !== null && reviewIds.includes(preferredId) ? preferredId : (activeIds[0] ?? null))
+            : current
+          if (preferredId !== undefined || current === null) selectDraft(nextId)
           return nextId
         } catch (failure) {
           setError(failure instanceof Error ? failure.message : String(failure))

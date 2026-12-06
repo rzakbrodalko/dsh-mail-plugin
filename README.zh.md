@@ -35,7 +35,7 @@
 在 DSH 中打开 **插件 → 添加插件**，输入：
 
 ```text
-dsh-mail-plugin@1.7.1
+dsh-mail-plugin@1.8.0
 ```
 
 也可以让 Agent 使用 `plugin_manager`，`action: "install_bundle"`，`target` 填写上面的包名。安装对当前 profile 生效，重启后保留。
@@ -53,6 +53,10 @@ git+https://github.com/rzakbrodalko/dsh-mail-plugin.git#<完整40位提交>
 ### 本地开发
 
 通过 **插件 → 添加插件** 安装本地目录，或让 `plugin_manager` 的 `target` 指向该目录的绝对路径。修改 Host 代码后需要重启或重新启用插件。
+
+### 账户存储
+
+从 1.8 开始，邮箱数据位于 `$DSH_HOME/mail-plugin/accounts/<id>/`。现有单账户数据会自动迁移到 `accounts/default/`，旧文件保留作为备份。当前 UI 仍使用当前/默认账户；迁移和降级注意事项见 `docs/DETAIL.zh.md`。
 
 ## 配置
 

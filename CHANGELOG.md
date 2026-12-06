@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.8.0] - 2026-12-06
+
+### Added
+
+- **Account registry and per-account storage**: `accounts.json` plus `accounts/<id>/` for settings, drafts, contacts, watcher state, attachments, and outgoing files.
+- Automatic, idempotent migration of the legacy single-account layout into `accounts/default/`; legacy files remain as a backup and draft attachment paths are remapped.
+
+### Changed
+
+- The default account keeps the existing `mail-plugin/default` credential key; additional accounts use `mail-plugin/accounts/<id>`.
+- The current UI and tools continue to operate on the active/default account; the account selector and per-account tools are follow-up work.
+
 ## [1.7.1] - 2026-12-01
 
 ### Fixed

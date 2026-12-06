@@ -22,7 +22,41 @@ Read a mailbox over IMAP and send reviewed, multipart HTML replies from a DeepSe
 - **Contact profiles** — in **Mail → Contacts**, describe who an address or domain is: name, relationship, language, tone, and notes. Exact addresses win over domains, and domain entries cover subdomains. A green badge marks exact addresses and a blue badge marks domains. Profiles only guide language and tone; they never change trust or review authorization. `mail_list`, `mail_read`, and `mail_reply` include the applicable profile, and `mail_contacts` can look one up.
 - **Send** — `mail_send` delivers an approved draft over SMTP and appends a copy to the configured Sent folder when the server permits it. It refuses drafts that are still awaiting review or were rejected.
 
+## Account contexts and migration
+
+The 1.8 storage layout gives each mailbox its own account directory:
+
+```text
+$DSH_HOME/mail-plugin/
+  accounts.json
+  accounts/
+    default/
+      settings.json
+      drafts.json
+      contacts.json
+      watcher.json
+      attachments/
+      outgoing/
+```
+
+`accounts.json` records account ids, labels, and the active account. A store instance is bound to one account, so settings, review policy, contacts, drafts, attachments, and watcher state are account-local.
+
+On first start without `accounts.json`, an existing single-account layout is migrated automatically into `accounts/default/`:
+
+- settings, drafts, contacts, and watcher state are copied;
+- `outgoing/` and `attachments/` are copied;
+- draft attachment paths are rewritten to the account directory;
+- the legacy files and directories remain untouched as a backup;
+- `migratedFrom: "v1"` is recorded in `accounts.json`.
+
+Migration is idempotent. It never deletes the legacy layout.
+
+Compatibility: the existing tools and UI still use the active/default account. A tool without an `account` argument targets that account. The default account keeps the existing credential key `mail-plugin/default`; new accounts use `mail-plugin/accounts/<id>`.
+
+Downgrade caveat: after the v2 layout has been written, a 1.7.x plugin reads the legacy files, which are not updated by 1.8. New changes made in 1.8 are not visible after a downgrade.
+
 ## Configure the mailbox
+
 
 Open **Mail → Settings** in the left sidebar and fill in:
 

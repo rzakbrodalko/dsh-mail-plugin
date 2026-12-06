@@ -34,7 +34,7 @@ Works with any standard IMAP4rev1 + SMTP submission server that supports LOGIN o
 Install the package through **Plugins → Add plugin** and use the package spec:
 
 ```text
-dsh-mail-plugin@1.7.1
+dsh-mail-plugin@1.8.0
 ```
 
 The equivalent agent operation is `plugin_manager` with `action: "install_bundle"` and that spec as `target`. Installation is profile-wide and survives restart.
@@ -52,6 +52,10 @@ Use a full commit, not a branch or tag, so DSH can update the bundle later. The 
 ### Local development
 
 Install the checkout as a local bundle through **Plugins → Add plugin**, or with `plugin_manager` using the absolute package directory as `target`. A linked install reads the files in place; restart or re-enable the row after changing Host code.
+
+### Account storage
+
+Starting with 1.8, mailbox data lives under `$DSH_HOME/mail-plugin/accounts/<id>/`. Existing single-account data is migrated automatically to `accounts/default/`; the old files are kept as a backup. The current UI still uses the active/default account, and `docs/DETAIL.md` documents the migration and downgrade caveat.
 
 ## Setup
 

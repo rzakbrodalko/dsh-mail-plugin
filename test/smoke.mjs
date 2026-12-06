@@ -168,7 +168,7 @@ const storedAttachments = await service.prepareOutgoingAttachments([sourceAttach
 assert.equal(storedAttachments.length, 1)
 assert.equal(storedAttachments[0].filename, 'source-proposal.pdf')
 assert.equal(storedAttachments[0].contentType, 'application/pdf')
-assert.ok(storedAttachments[0].path.startsWith(path.join(directory, 'outgoing', 'd-attach')))
+assert.ok(storedAttachments[0].path.startsWith(path.join(directory, 'accounts', 'default', 'outgoing', 'd-attach')))
 fs.rmSync(sourceAttachment)
 const loadedAttachments = await service.loadOutgoingAttachments({ attachments: storedAttachments })
 assert.equal(loadedAttachments.length, 1)
@@ -231,7 +231,7 @@ const retentionSettings = normalizeSettings({
 })
 const retentionStore = new MailStore(retentionDirectory)
 await retentionStore.saveSettings(retentionSettings)
-const outgoing = path.join(retentionDirectory, 'outgoing', 's1')
+const outgoing = path.join(retentionDirectory, 'accounts', 'default', 'outgoing', 's1')
 fs.mkdirSync(outgoing, { recursive: true })
 fs.writeFileSync(path.join(outgoing, 'old.txt'), 'old')
 const draftAt = (id, status, stamp) => ({
@@ -247,6 +247,54 @@ await retentionStore.mutate(() => [
 assert.deepEqual(retentionStore.listDrafts().map(draft => draft.id).sort(), ['p1', 'r2', 's2'])
 assert.equal(fs.existsSync(outgoing), false)
 fs.rmSync(retentionDirectory, { recursive: true, force: true })
+
+// 10. Legacy single-account data migrates into accounts/default without deleting originals.
+const migrationDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-mail-migration-'))
+const legacyOutgoing = path.join(migrationDirectory, 'outgoing', 'legacy-draft')
+fs.mkdirSync(legacyOutgoing, { recursive: true })
+fs.writeFileSync(path.join(legacyOutgoing, 'contract.pdf'), 'legacy attachment')
+fs.writeFileSync(path.join(migrationDirectory, 'settings.json'), JSON.stringify(normalized, null, 2))
+fs.writeFileSync(path.join(migrationDirectory, 'drafts.json'), JSON.stringify({
+  version: 1,
+  drafts: [{
+    id: 'legacy-draft',
+    status: 'pending_review',
+    subject: 'Legacy',
+    to: [],
+    cc: [],
+    attachments: [{
+      filename: 'contract.pdf',
+      contentType: 'application/pdf',
+      size: 17,
+      path: path.join(legacyOutgoing, 'contract.pdf'),
+      sha256: 'legacy',
+    }],
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  }],
+}, null, 2))
+fs.writeFileSync(path.join(migrationDirectory, 'contacts.json'), JSON.stringify({
+  version: 1,
+  contacts: [{ id: 'legacy-contact', match: 'legacy@example.com', name: 'Legacy Contact' }],
+}, null, 2))
+fs.writeFileSync(path.join(migrationDirectory, 'watcher.json'), JSON.stringify({
+  enabled: false,
+  intervalSeconds: 60,
+  lastUid: 42,
+}, null, 2))
+
+const migratedStore = new MailStore(migrationDirectory)
+assert.equal(migratedStore.getActiveAccountId(), 'default')
+assert.equal(migratedStore.getSettings().account.address, 'a@b.com')
+assert.equal(migratedStore.getDraft('legacy-draft').subject, 'Legacy')
+assert.ok(migratedStore.getDraft('legacy-draft').attachments[0].path.startsWith(path.join(migrationDirectory, 'accounts', 'default', 'outgoing')))
+assert.equal(fs.readFileSync(migratedStore.getDraft('legacy-draft').attachments[0].path, 'utf8'), 'legacy attachment')
+assert.equal(migratedStore.listContacts()[0].name, 'Legacy Contact')
+assert.equal(migratedStore.getWatcher().lastUid, 42)
+assert.ok(fs.existsSync(path.join(migrationDirectory, 'settings.json')))
+assert.ok(fs.existsSync(path.join(migrationDirectory, 'outgoing', 'legacy-draft', 'contract.pdf')))
+assert.equal(new MailStore(migrationDirectory).getAccounts().length, 1)
+fs.rmSync(migrationDirectory, { recursive: true, force: true })
 
 fs.rmSync(directory, { recursive: true, force: true })
 console.log('All mail plugin smoke tests passed')

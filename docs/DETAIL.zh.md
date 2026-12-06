@@ -21,7 +21,41 @@
 - **后台监听** — 启用后每 30–300 秒轮询收件箱；新未读邮件会唤醒最近使用邮件工具的会话。来自本邮箱自身或带 `Auto-Submitted` 头的邮件会被跳过。
 - **发送** — `mail_send` 通过 SMTP 发送草稿，并在服务器允许时向已发送文件夹追加副本。
 
+## 账户上下文与迁移
+
+1.8 的存储布局为每个邮箱提供独立账户目录：
+
+```text
+$DSH_HOME/mail-plugin/
+  accounts.json
+  accounts/
+    default/
+      settings.json
+      drafts.json
+      contacts.json
+      watcher.json
+      attachments/
+      outgoing/
+```
+
+`accounts.json` 记录账户 id、标签和当前账户。每个 Store 实例绑定一个账户，因此设置、审核策略、联系人、草稿、附件和监听状态都按账户隔离。
+
+首次启动且没有 `accounts.json` 时，旧的单账户布局会自动迁移到 `accounts/default/`：
+
+- 复制设置、草稿、联系人和监听状态；
+- 复制 `outgoing/` 和 `attachments/`；
+- 将草稿中的附件路径改写到账户目录；
+- 旧文件和目录保留作为备份；
+- 在 `accounts.json` 中记录 `migratedFrom: "v1"`。
+
+迁移是幂等的，绝不会删除旧布局。
+
+兼容性：现有工具和 UI 仍使用当前/默认账户；没有 `account` 参数的工具指向该账户。默认账户继续使用旧凭据键 `mail-plugin/default`；新账户使用 `mail-plugin/accounts/<id>`。
+
+降级注意：写入 v2 布局后，1.7.x 仍读取旧文件，而旧文件不会再被 1.8 更新；因此降级后看不到 1.8 中的新变更。
+
 ## 配置邮箱
+
 
 打开 **邮件 → 设置**，填写邮箱地址、显示名称、IMAP/SMTP 主机、端口、安全方式、用户名、密码以及收件箱/已发送文件夹。**测试连接** 不会发送邮件。密码保存在 DSH 凭据存储中，从不写入插件配置或会话事件。
 

@@ -387,7 +387,10 @@ window.__ModuleLoader__.load({
       const [sessionWorkspaceId, setSessionWorkspaceId] = useState('')
       const [deleteAccountConfirm, setDeleteAccountConfirm] = useState(false)
       const selectedRef = useRef(null)
-      selectedRef.current = selectedId
+      const selectDraft = id => {
+        selectedRef.current = id
+        setSelectedId(id)
+      }
 
       // Success notices are transient; keep errors until the next action.
       useEffect(() => {
@@ -416,7 +419,7 @@ window.__ModuleLoader__.load({
           ].map(draft => draft.id)
           const current = preferredId ?? selectedRef.current
           const nextId = current !== null && reviewIds.includes(current) ? current : (activeIds[0] ?? null)
-          setSelectedId(nextId)
+          selectDraft(nextId)
           return nextId
         } catch (failure) {
           setError(failure instanceof Error ? failure.message : String(failure))
@@ -506,7 +509,7 @@ window.__ModuleLoader__.load({
           const next = await call('accounts/switch', { id })
           setStatus(next)
           setDeleteAccountConfirm(false)
-          setSelectedId(null)
+          selectDraft(null)
           setDetail(null)
           selectedRef.current = null
           await refresh()
@@ -528,7 +531,7 @@ window.__ModuleLoader__.load({
           const next = await call('accounts/create', { label })
           setStatus(next)
           setDeleteAccountConfirm(false)
-          setSelectedId(null)
+          selectDraft(null)
           setDetail(null)
           selectedRef.current = null
           setNewAccountLabel('')
@@ -553,7 +556,7 @@ window.__ModuleLoader__.load({
         try {
           const next = await call('accounts/delete', { id: activeAccountId })
           setStatus(next)
-          setSelectedId(null)
+          selectDraft(null)
           setDetail(null)
           selectedRef.current = null
           setDeleteAccountConfirm(false)
@@ -752,7 +755,7 @@ window.__ModuleLoader__.load({
                     return
                   }
                   setDetail(null)
-                  setSelectedId(draft.id)
+                  selectDraft(draft.id)
                 },
               },
               h('span', { className: 'dsh-mail-item-top' },
@@ -778,7 +781,7 @@ window.__ModuleLoader__.load({
                       return
                     }
                     setDetail(null)
-                    setSelectedId(draft.id)
+                    selectDraft(draft.id)
                   },
                 },
                 h('span', { className: 'dsh-mail-recent-subject' }, draft.subject || t('(no subject)')),
@@ -799,7 +802,7 @@ window.__ModuleLoader__.load({
                       return
                     }
                     setDetail(null)
-                    setSelectedId(draft.id)
+                    selectDraft(draft.id)
                   },
                 },
                 h('span', { className: 'dsh-mail-recent-subject' }, draft.subject || t('(no subject)')),
@@ -861,7 +864,7 @@ window.__ModuleLoader__.load({
                       () => t('New draft created for review.'),
                       value => value.id,
                     ),
-                    onDone: () => setSelectedId(null),
+                    onDone: () => selectDraft(null),
                   }),
           ),
         ),

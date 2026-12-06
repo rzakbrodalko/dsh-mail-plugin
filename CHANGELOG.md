@@ -7,13 +7,13 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 
 - **Account registry and per-account storage**: `accounts.json` plus `accounts/<id>/` for settings, drafts, contacts, watcher state, attachments, and outgoing files.
-- **Opaque account ids**: new accounts use `acct-<12 hex>` ids generated with `crypto.randomUUID`, so directory names never derive from labels, diacritics, or e-mail addresses.
-- Automatic, idempotent migration of the legacy single-account layout into `accounts/default/`; legacy files remain as a backup and draft attachment paths are remapped.
+- **Opaque account ids**: every account uses an `acct-<12 hex>` id generated with `crypto.randomUUID`; directory names never derive from labels, diacritics, or e-mail addresses.
+- One-way migration of the legacy single-account layout into an opaque account. The old `default` id becomes a compatibility alias; legacy files remain as a backup; draft attachment paths and the `mail-plugin/default` credential are migrated.
 
 ### Changed
 
-- The default account keeps the existing `mail-plugin/default` credential key; additional accounts use `mail-plugin/<id>`.
-- The header account selector switches the active context, and **Add account** creates an empty account. **Delete account** removes a non-default account directory and credential, and archives its bound session. **Account session** creates or resumes a DSH session bound to the account in the selected Workspace; tools resolve an explicit `account` first, then the calling session's account, then the active account. The watcher wakes the bound session when it is live.
+- All accounts are peers and use `mail-plugin/<id>` credentials. **Delete account** removes any account except the last remaining one.
+- The header account selector switches the active context, and **Add account** creates an empty account. **Account session** creates or resumes a DSH session bound to the account in the selected Workspace; tools resolve an explicit `account` first, then the calling session's account, then the active account. The watcher wakes the bound session when it is live.
 
 ## [1.7.1] - 2026-12-01
 

@@ -56,7 +56,7 @@ git+https://github.com/rzakbrodalko/dsh-mail-plugin.git#<完整40位提交>
 
 ### 账户存储
 
-从 1.8 开始，邮箱数据位于 `$DSH_HOME/mail-plugin/accounts/<id>/`。新账户 id 是不透明的 `acct-<12 hex>`；标签仅用于显示。现有单账户数据会自动迁移到 `accounts/default/`，旧文件保留作为备份。顶部账户选择器切换当前上下文，**添加账户**会创建一个空账户，可在设置中配置。**删除账户**会删除非默认账户的目录和凭据，并在存在绑定会话时归档会话。**账户会话**会在你选择的工作区中为活动账户创建或恢复绑定的 DSH 会话；该会话的邮件工具默认使用对应账户，监听在会话活动时唤醒它。工具接受可选的 `account` id。按线程路由会话是后续工作。迁移和降级注意事项见 `docs/DETAIL.zh.md`。
+从 1.8 开始，邮箱数据位于 `$DSH_HOME/mail-plugin/accounts/<id>/`。新账户 id 是不透明的 `acct-<12 hex>`；标签仅用于显示。现有单账户数据会自动迁移到新的不透明账户，旧 `default` id 仅作为兼容别名保留；旧文件保留作为备份。所有账户平等：顶部账户选择器切换当前上下文，**添加账户**创建空账户，**删除账户**可删除除最后一个之外的任意账户。**账户会话**会在你选择的工作区中为活动账户创建或恢复绑定的 DSH 会话；该会话的邮件工具默认使用对应账户，监听在会话活动时唤醒它。工具接受可选的 `account` id。按线程路由会话是后续工作。迁移和降级注意事项见 `docs/DETAIL.zh.md`。
 
 ## 配置
 
@@ -77,7 +77,7 @@ git+https://github.com/rzakbrodalko/dsh-mail-plugin.git#<完整40位提交>
    - **附件**：带有发送附件的草稿始终需要审核，不受此设置影响。
 6. 可选：启用 **自动回复** 并选择轮询间隔。
 
-密码保存在 DSH 凭据存储的 `mail-plugin/default` 记录中。设置、草稿和监听状态保存在 `$DSH_HOME/mail-plugin/`（通常是 `~/.dsh/mail-plugin/`）。
+密码保存在 DSH 凭据存储的 `mail-plugin/<account-id>` 记录中。设置、草稿和监听状态保存在 `$DSH_HOME/mail-plugin/`（通常是 `~/.dsh/mail-plugin/`）。
 
 ## 使用
 
@@ -258,7 +258,7 @@ mail_reply({ uid: 18, html: "<p>提案见附件。</p>", attachments: ["C:\\desi
 - 密码保存在 DSH 凭据存储，不写入插件配置、会话日志或仓库。
 - 密码只会发送到配置的 IMAP/SMTP 服务器。请使用 TLS；选择 `None` 会以明文传输凭据。
 - 建议使用应用专用密码；机器或 profile 泄露时请立即撤销。
-- 卸载插件不会删除凭据、设置或草稿。需要时手动清理 `$DSH_HOME/mail-plugin/` 和 `mail-plugin/default` 凭据记录。
+- 卸载插件不会删除凭据、设置或草稿。需要时手动清理 `$DSH_HOME/mail-plugin/` 和 `mail-plugin/<account-id>` 凭据记录。
 
 ### 自动发送
 

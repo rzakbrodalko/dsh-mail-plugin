@@ -633,7 +633,7 @@ window.__ModuleLoader__.load({
               onClick: () => { void openSessionForm() },
               disabled: busy,
             }, t('Account session')),
-            activeAccountId !== '' && activeAccountId !== 'default'
+            accounts.length > 1 && activeAccountId !== ''
               ? h('button', {
                 type: 'button',
                 className: 'dsh-mail-button is-danger',

@@ -376,9 +376,10 @@ try {
   assert.match(createdAccount.accountId, /^acct-[a-f0-9]{12}$/)
   assert.equal(createdAccount.account.name, 'Home')
   assert.equal(createdAccount.accounts.length, 2)
-  const defaultStatus = await accountService.switchAccount('default')
-  assert.equal(defaultStatus.accountId, 'default')
-  assert.equal(defaultStatus.accounts.length, 2)
+  const firstAccountId = createdAccount.accounts[0].id
+  const switchedStatus = await accountService.switchAccount(firstAccountId)
+  assert.equal(switchedStatus.accountId, firstAccountId)
+  assert.equal(switchedStatus.accounts.length, 2)
   fs.rmSync(accountDirectory, { recursive: true, force: true })
 
   fs.rmSync(directory, { recursive: true, force: true })

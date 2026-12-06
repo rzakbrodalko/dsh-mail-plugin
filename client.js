@@ -38,6 +38,10 @@ window.__ModuleLoader__.load({
       'Draft rejected.': '草稿已拒绝。',
       'Loading settings…': '正在加载设置…',
       'Mailbox settings saved.': '邮箱设置已保存。',
+      'Accounts': '账户',
+      'Add account': '添加账户',
+      'Account name': '账户名称',
+      'New account created.': '已创建新账户。',
       'Connect a mailbox': '连接邮箱',
       'Add the mailbox address, IMAP and SMTP servers, and password. The password is kept in the DSH credential store, never in the plugin configuration.': '填写邮箱地址、IMAP 和 SMTP 服务器以及密码。密码保存在 DSH 凭据存储中，不会写入插件配置。',
       'Open settings': '打开设置',
@@ -465,11 +469,55 @@ window.__ModuleLoader__.load({
       const pending = [...lists.pending, ...(lists.approved ?? []), ...lists.failed]
       const loading = status === null
       const configured = status?.configured === true
+      const accounts = status?.accounts ?? []
+      const activeAccountId = status?.accountId ?? ''
       const accountLabel = loading
         ? t('Loading…')
         : configured
           ? (status.account.name ? `${status.account.name} <${status.account.address}>` : status.account.address)
           : t('Not configured')
+
+      async function switchAccount(id) {
+        if (id === activeAccountId) return
+        setBusy(true)
+        setError('')
+        setNotice('')
+        try {
+          const next = await call('accounts/switch', { id })
+          setStatus(next)
+          setSelectedId(null)
+          setDetail(null)
+          selectedRef.current = null
+          await refresh()
+        } catch (failure) {
+          setError(failure instanceof Error ? failure.message : String(failure))
+        } finally {
+          setBusy(false)
+        }
+      }
+
+      async function addAccount() {
+        const label = typeof window !== 'undefined'
+          ? window.prompt(t('Account name'), '')
+          : ''
+        if (label === null || label.trim() === '') return
+        setBusy(true)
+        setError('')
+        setNotice('')
+        try {
+          const next = await call('accounts/create', { label: label.trim() })
+          setStatus(next)
+          setSelectedId(null)
+          setDetail(null)
+          selectedRef.current = null
+          await refresh()
+          setNotice(t('New account created.'))
+        } catch (failure) {
+          setError(failure instanceof Error ? failure.message : String(failure))
+        } finally {
+          setBusy(false)
+        }
+      }
 
       return h('div', { className: 'dsh-mail-page' },
         h('style', null, CSS),
@@ -479,6 +527,21 @@ window.__ModuleLoader__.load({
             h('span', { className: configured || loading ? 'dsh-mail-account' : 'dsh-mail-account is-off' }, accountLabel),
           ),
           h('div', { className: 'dsh-mail-head-actions' },
+            accounts.length > 0
+              ? h('select', {
+                className: 'dsh-mail-input dsh-mail-account-select',
+                value: activeAccountId,
+                disabled: busy,
+                onChange: event => { void switchAccount(event.target.value) },
+                'aria-label': t('Accounts'),
+              }, accounts.map(account => h('option', { key: account.id, value: account.id }, account.label)))
+              : null,
+            h('button', {
+              type: 'button',
+              className: 'dsh-mail-button is-quiet',
+              onClick: () => { void addAccount() },
+              disabled: busy,
+            }, t('Add account')),
             lists.pending.length > 0
               ? h('span', { className: 'dsh-mail-badge is-warn' }, fill(t('{count} awaiting review'), { count: lists.pending.length }))
               : null,
@@ -637,13 +700,13 @@ window.__ModuleLoader__.load({
           ),
         ),
         h('div', { className: tab === 'contacts' ? 'dsh-mail-scroll' : 'dsh-mail-scroll is-hidden' },
-          h(ContactsPanel, { call, t, active: tab === 'contacts' }),
+          h(ContactsPanel, { call, t, active: tab === 'contacts', accountId: status?.accountId ?? '' }),
         ),
         h('div', { className: tab === 'settings' ? 'dsh-mail-scroll' : 'dsh-mail-scroll is-hidden' },
           status === null
             ? h('p', { className: 'dsh-mail-empty' }, t('Loading settings…'))
             : h(SettingsForm, {
-              key: status.updatedAt ?? 'new',
+              key: `${status.accountId ?? ''}:${status.updatedAt ?? 'new'}`,
               status,
               call,
               busy,
@@ -1218,7 +1281,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function ContactsPanel({ call, t, active }) {
+    function ContactsPanel({ call, t, active, accountId }) {
       const [contacts, setContacts] = useState([])
       const [selectedId, setSelectedId] = useState(null)
       const [draft, setDraft] = useState(null)
@@ -1254,7 +1317,7 @@ window.__ModuleLoader__.load({
 
       useEffect(() => {
         if (active) void load()
-      }, [active])
+      }, [active, accountId])
 
       useEffect(() => {
         if (notice === '') return undefined
@@ -1716,6 +1779,7 @@ window.__ModuleLoader__.load({
 .dsh-mail-account{color:var(--dsw-alias-label-secondary);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:52vw}
 .dsh-mail-account.is-off{color:var(--dsw-alias-state-warn-primary)}
 .dsh-mail-head-actions{display:flex;align-items:center;gap:10px;flex:none}
+.dsh-mail-account-select{max-width:190px;padding-top:5px;padding-bottom:5px}
 .dsh-mail-badge{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);white-space:nowrap}
 .dsh-mail-badge.is-warn{color:var(--dsw-alias-state-warn-primary);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 12%,transparent)}
 .dsh-mail-tabs{display:flex;gap:2px;padding:8px clamp(20px,4vw,44px) 0;border-bottom:1px solid var(--dsw-alias-border-l1)}

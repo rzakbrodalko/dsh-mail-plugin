@@ -51,7 +51,9 @@ On first start without `accounts.json`, an existing single-account layout is mig
 
 Migration is idempotent. It never deletes the legacy layout.
 
-Compatibility: the existing tools and UI still use the active/default account. A tool without an `account` argument targets that account. The default account keeps the existing credential key `mail-plugin/default`; new accounts use `mail-plugin/accounts/<id>`.
+Compatibility: the header account selector switches the active account. Settings, contacts, drafts, Review, and the active watcher follow that context. **Add account** creates an empty account with default settings. Tools and the model still target the active account; a per-session/per-account tool scope is follow-up work.
+
+The default account keeps the existing credential key `mail-plugin/default`; new accounts use `mail-plugin/accounts/<id>`.
 
 Downgrade caveat: after the v2 layout has been written, a 1.7.x plugin reads the legacy files, which are not updated by 1.8. New changes made in 1.8 are not visible after a downgrade.
 

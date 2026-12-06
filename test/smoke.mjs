@@ -296,5 +296,18 @@ assert.ok(fs.existsSync(path.join(migrationDirectory, 'outgoing', 'legacy-draft'
 assert.equal(new MailStore(migrationDirectory).getAccounts().length, 1)
 fs.rmSync(migrationDirectory, { recursive: true, force: true })
 
+// 11. Multiple account directories and active-account switching.
+const multiDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-mail-accounts-'))
+const multiStore = new MailStore(multiDirectory)
+const homeAccount = await multiStore.createAccount('Home')
+assert.equal(homeAccount.id, 'home')
+assert.equal(multiStore.getAccounts().length, 2)
+const homeStore = new MailStore(multiDirectory, 'home')
+assert.equal(homeStore.getSettings().account.name, 'Home')
+assert.equal(homeStore.getSettings().account.address, '')
+await multiStore.setActiveAccount('home')
+assert.equal(new MailStore(multiDirectory).getActiveAccountId(), 'home')
+fs.rmSync(multiDirectory, { recursive: true, force: true })
+
 fs.rmSync(directory, { recursive: true, force: true })
 console.log('All mail plugin smoke tests passed')

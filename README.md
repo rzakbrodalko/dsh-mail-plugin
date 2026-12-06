@@ -55,7 +55,7 @@ Install the checkout as a local bundle through **Plugins → Add plugin**, or wi
 
 ### Account storage
 
-Starting with 1.8, mailbox data lives under `$DSH_HOME/mail-plugin/accounts/<id>/`. Existing single-account data is migrated automatically to `accounts/default/`; the old files are kept as a backup. The current UI still uses the active/default account, and `docs/DETAIL.md` documents the migration and downgrade caveat.
+Starting with 1.8, mailbox data lives under `$DSH_HOME/mail-plugin/accounts/<id>/`. Existing single-account data is migrated automatically to `accounts/default/`; the old files are kept as a backup. The header account selector switches the active context, and **Add account** creates an empty account that can be configured in Settings. Current tools operate on the active account; session-per-account routing is follow-up work. See `docs/DETAIL.md` for migration and downgrade caveats.
 
 ## Setup
 

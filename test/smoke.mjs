@@ -307,6 +307,9 @@ assert.equal(homeStore.getSettings().account.name, 'Home')
 assert.equal(homeStore.getSettings().account.address, '')
 await multiStore.setActiveAccount(homeAccount.id)
 assert.equal(new MailStore(multiDirectory).getActiveAccountId(), homeAccount.id)
+const unicodeAccount = await multiStore.createAccount('Żółciński Sławuś')
+assert.equal(unicodeAccount.label, 'Żółciński Sławuś')
+assert.match(unicodeAccount.id, /^acct-[a-f0-9]{12}$/)
 fs.rmSync(multiDirectory, { recursive: true, force: true })
 
 // 12. Tools expose an optional account selector and resolve an account-scoped service.

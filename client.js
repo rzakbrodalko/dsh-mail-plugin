@@ -43,6 +43,9 @@ window.__ModuleLoader__.load({
       'Account name': '账户名称',
       'Account session': '账户会话',
       'Account session ready: {id}': '账户会话已就绪：{id}',
+      'Workspace': '工作区',
+      'No workspaces': '没有工作区',
+      'Create session': '创建会话',
       'Create account': '创建账户',
       'Cancel': '取消',
       'New account created.': '已创建新账户。',
@@ -372,6 +375,9 @@ window.__ModuleLoader__.load({
       const [notice, setNotice] = useState('')
       const [addingAccount, setAddingAccount] = useState(false)
       const [newAccountLabel, setNewAccountLabel] = useState('')
+      const [sessionForm, setSessionForm] = useState(false)
+      const [sessionWorkspaces, setSessionWorkspaces] = useState([])
+      const [sessionWorkspaceId, setSessionWorkspaceId] = useState('')
       const selectedRef = useRef(null)
       selectedRef.current = selectedId
 
@@ -531,13 +537,36 @@ window.__ModuleLoader__.load({
         setError('')
         setNotice('')
         try {
-          const result = await call('accounts/session', { id: activeAccountId })
+          const result = await call('accounts/session', {
+            id: activeAccountId,
+            ...(sessionWorkspaceId === '' ? {} : { workspaceId: sessionWorkspaceId }),
+          })
+          setSessionForm(false)
           await refresh()
           setNotice(fill(t('Account session ready: {id}'), { id: result.sessionId }))
         } catch (failure) {
           setError(failure instanceof Error ? failure.message : String(failure))
         } finally {
           setBusy(false)
+        }
+      }
+
+      async function openSessionForm() {
+        setError('')
+        setNotice('')
+        setSessionForm(true)
+        try {
+          const result = await call('workspaces/list')
+          const workspaces = result?.workspaces ?? []
+          setSessionWorkspaces(workspaces)
+          const account = accounts.find(entry => entry.id === activeAccountId)
+          const preferred = account?.workspaceId
+            ?? workspaces.find(workspace => /[\\/]default-workspace$/.test(workspace.path))?.id
+            ?? workspaces[0]?.id
+            ?? ''
+          setSessionWorkspaceId(preferred)
+        } catch (failure) {
+          setError(failure instanceof Error ? failure.message : String(failure))
         }
       }
 
@@ -572,7 +601,7 @@ window.__ModuleLoader__.load({
             h('button', {
               type: 'button',
               className: 'dsh-mail-button is-quiet',
-              onClick: () => { void ensureAccountSession() },
+              onClick: () => { void openSessionForm() },
               disabled: busy,
             }, t('Account session')),
             lists.pending.length > 0
@@ -607,6 +636,39 @@ window.__ModuleLoader__.load({
                 onClick: () => { setAddingAccount(false); setNewAccountLabel('') },
               }, t('Cancel')),
             ),
+          )
+          : null,
+        sessionForm
+          ? h('form', {
+            className: 'dsh-mail-add-account',
+            onSubmit: event => { event.preventDefault(); void ensureAccountSession() },
+          },
+          h('label', { className: 'dsh-mail-field dsh-mail-add-account-field' },
+            h('span', { className: 'dsh-mail-label' }, t('Workspace')),
+            h('select', {
+              className: 'dsh-mail-input',
+              value: sessionWorkspaceId,
+              onChange: event => setSessionWorkspaceId(event.target.value),
+              disabled: busy || sessionWorkspaces.length === 0,
+            },
+            sessionWorkspaces.length === 0
+              ? h('option', { value: '' }, t('No workspaces'))
+              : sessionWorkspaces.map(workspace => h('option', { key: workspace.id, value: workspace.id }, `${workspace.title} — ${workspace.path}`)),
+            ),
+          ),
+          h('div', { className: 'dsh-mail-actions' },
+            h('button', {
+              type: 'submit',
+              className: 'dsh-mail-button is-primary',
+              disabled: busy || sessionWorkspaceId === '',
+            }, t('Create session')),
+            h('button', {
+              type: 'button',
+              className: 'dsh-mail-button',
+              disabled: busy,
+              onClick: () => { setSessionForm(false); setSessionWorkspaceId('') },
+            }, t('Cancel')),
+          ),
           )
           : null,
         h('nav', { className: 'dsh-mail-tabs', role: 'tablist' },

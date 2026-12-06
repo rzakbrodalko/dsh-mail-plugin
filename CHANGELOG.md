@@ -12,7 +12,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
-- The default account keeps the existing `mail-plugin/default` credential key; additional accounts use `mail-plugin/accounts/<id>`.
+- The default account keeps the existing `mail-plugin/default` credential key; additional accounts use `mail-plugin/<id>`.
 - The header account selector switches the active context, and **Add account** creates an empty account. **Delete account** removes a non-default account directory and credential, and archives its bound session. **Account session** creates or resumes a DSH session bound to the account in the selected Workspace; tools resolve an explicit `account` first, then the calling session's account, then the active account. The watcher wakes the bound session when it is live.
 
 ## [1.7.1] - 2026-12-01

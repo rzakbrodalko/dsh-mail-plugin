@@ -43,7 +43,7 @@ $DSH_HOME/mail-plugin/
 
 When the user chooses **Account session**, the plugin shows a Workspace picker, creates a DSH session in the selected Workspace with the default model or resumes the recorded session, and stores its id on the account. The picker preselects the account's recorded Workspace, then `default-workspace`, then the first registered Workspace. Mail tools resolve an explicit `account` first, then the calling session's bound account, then the active account. The watcher prefers the live bound session over the generic watcher target.
 
-**Delete account** refuses `default`, removes the account directory, deletes its `mail-plugin/accounts/<id>` credential, and archives the bound DSH session when one exists. Edits made inside an already-archived session are retained by DSH, not by the mail account.
+**Delete account** refuses `default`, removes the account directory, deletes its `mail-plugin/<id>` credential, and archives the bound DSH session when one exists. Edits made inside an already-archived session are retained by DSH, not by the mail account.
 
 On first start without `accounts.json`, an existing single-account layout is migrated automatically into `accounts/default/`:
 
@@ -57,7 +57,7 @@ Migration is idempotent. It never deletes the legacy layout.
 
 Compatibility: the header account selector switches the active account. Settings, contacts, drafts, Review, and the active watcher status follow that context. **Add account** creates an empty account with default settings. Tools accept an optional `account` id and default to the active account; enabled account watchers are polled by one timer. A per-session/per-account tool scope is follow-up work.
 
-The default account keeps the existing credential key `mail-plugin/default`; new accounts use `mail-plugin/accounts/<id>`.
+The default account keeps the existing credential key `mail-plugin/default`; new accounts use `mail-plugin/<id>`.
 
 Downgrade caveat: after the v2 layout has been written, a 1.7.x plugin reads the legacy files, which are not updated by 1.8. New changes made in 1.8 are not visible after a downgrade.
 

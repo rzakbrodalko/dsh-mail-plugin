@@ -41,6 +41,8 @@ window.__ModuleLoader__.load({
       'Accounts': '账户',
       'Add account': '添加账户',
       'Account name': '账户名称',
+      'Create account': '创建账户',
+      'Cancel': '取消',
       'New account created.': '已创建新账户。',
       'Connect a mailbox': '连接邮箱',
       'Add the mailbox address, IMAP and SMTP servers, and password. The password is kept in the DSH credential store, never in the plugin configuration.': '填写邮箱地址、IMAP 和 SMTP 服务器以及密码。密码保存在 DSH 凭据存储中，不会写入插件配置。',
@@ -366,6 +368,8 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = useState(false)
       const [error, setError] = useState('')
       const [notice, setNotice] = useState('')
+      const [addingAccount, setAddingAccount] = useState(false)
+      const [newAccountLabel, setNewAccountLabel] = useState('')
       const selectedRef = useRef(null)
       selectedRef.current = selectedId
 
@@ -496,20 +500,21 @@ window.__ModuleLoader__.load({
         }
       }
 
-      async function addAccount() {
-        const label = typeof window !== 'undefined'
-          ? window.prompt(t('Account name'), '')
-          : ''
-        if (label === null || label.trim() === '') return
+      async function addAccount(event) {
+        event?.preventDefault()
+        const label = newAccountLabel.trim()
+        if (label === '') return
         setBusy(true)
         setError('')
         setNotice('')
         try {
-          const next = await call('accounts/create', { label: label.trim() })
+          const next = await call('accounts/create', { label })
           setStatus(next)
           setSelectedId(null)
           setDetail(null)
           selectedRef.current = null
+          setNewAccountLabel('')
+          setAddingAccount(false)
           await refresh()
           setNotice(t('New account created.'))
         } catch (failure) {
@@ -539,7 +544,12 @@ window.__ModuleLoader__.load({
             h('button', {
               type: 'button',
               className: 'dsh-mail-button is-quiet',
-              onClick: () => { void addAccount() },
+              onClick: () => {
+                setError('')
+                setNotice('')
+                setNewAccountLabel('')
+                setAddingAccount(true)
+              },
               disabled: busy,
             }, t('Add account')),
             lists.pending.length > 0
@@ -553,6 +563,29 @@ window.__ModuleLoader__.load({
             }, t('Refresh')),
           ),
         ),
+        addingAccount
+          ? h('form', { className: 'dsh-mail-add-account', onSubmit: addAccount },
+            h('label', { className: 'dsh-mail-field dsh-mail-add-account-field' },
+              h('span', { className: 'dsh-mail-label' }, t('Account name')),
+              h('input', {
+                className: 'dsh-mail-input',
+                value: newAccountLabel,
+                autoFocus: true,
+                onChange: event => setNewAccountLabel(event.target.value),
+                placeholder: t('Account name'),
+              }),
+            ),
+            h('div', { className: 'dsh-mail-actions' },
+              h('button', { type: 'submit', className: 'dsh-mail-button is-primary', disabled: busy || newAccountLabel.trim() === '' }, t('Create account')),
+              h('button', {
+                type: 'button',
+                className: 'dsh-mail-button',
+                disabled: busy,
+                onClick: () => { setAddingAccount(false); setNewAccountLabel('') },
+              }, t('Cancel')),
+            ),
+          )
+          : null,
         h('nav', { className: 'dsh-mail-tabs', role: 'tablist' },
           h('button', {
             type: 'button', role: 'tab', 'aria-selected': tab === 'review',
@@ -1780,6 +1813,9 @@ window.__ModuleLoader__.load({
 .dsh-mail-account.is-off{color:var(--dsw-alias-state-warn-primary)}
 .dsh-mail-head-actions{display:flex;align-items:center;gap:10px;flex:none}
 .dsh-mail-account-select{max-width:190px;padding-top:5px;padding-bottom:5px}
+.dsh-mail-add-account{margin:10px clamp(20px,4vw,44px) 0;padding:10px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-2);display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.dsh-mail-add-account-field{flex:1;min-width:220px;margin:0}
+.dsh-mail-add-account .dsh-mail-actions{margin:0}
 .dsh-mail-badge{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);white-space:nowrap}
 .dsh-mail-badge.is-warn{color:var(--dsw-alias-state-warn-primary);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 12%,transparent)}
 .dsh-mail-tabs{display:flex;gap:2px;padding:8px clamp(20px,4vw,44px) 0;border-bottom:1px solid var(--dsw-alias-border-l1)}

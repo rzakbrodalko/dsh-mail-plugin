@@ -56,6 +56,11 @@ window.__ModuleLoader__.load({
       'Open settings': '打开设置',
       'To: {to}': '收件人：{to}',
       'Cc: {cc}': '抄送：{cc}',
+      'Bcc: {bcc}': '密送：{bcc}',
+      'Bcc — hidden recipients': '密送 — 隐藏收件人',
+      'Separate addresses with commas': '用逗号分隔地址',
+      'Bcc recipients are hidden from every other recipient and always require review.': '密送收件人对其他所有收件人不可见，并且始终需要审核。',
+      'Bcc recipients require review': '密送收件人需要审核',
       'In reply to: {subject}': '回复：{subject}',
       'From: {from}': '发件人：{from}',
       'UID {uid}': 'UID {uid}',
@@ -382,7 +387,10 @@ window.__ModuleLoader__.load({
       const [sessionWorkspaceId, setSessionWorkspaceId] = useState('')
       const [deleteAccountConfirm, setDeleteAccountConfirm] = useState(false)
       const selectedRef = useRef(null)
-      selectedRef.current = selectedId
+      const selectDraft = id => {
+        selectedRef.current = id
+        setSelectedId(id)
+      }
 
       // Success notices are transient; keep errors until the next action.
       useEffect(() => {
@@ -410,8 +418,10 @@ window.__ModuleLoader__.load({
             ...(nextLists.rejected ?? []),
           ].map(draft => draft.id)
           const current = preferredId ?? selectedRef.current
-          const nextId = current !== null && reviewIds.includes(current) ? current : (activeIds[0] ?? null)
-          setSelectedId(nextId)
+          const nextId = preferredId !== undefined
+            ? (preferredId !== null && reviewIds.includes(preferredId) ? preferredId : (activeIds[0] ?? null))
+            : current
+          if (preferredId !== undefined || current === null) selectDraft(nextId)
           return nextId
         } catch (failure) {
           setError(failure instanceof Error ? failure.message : String(failure))
@@ -501,7 +511,7 @@ window.__ModuleLoader__.load({
           const next = await call('accounts/switch', { id })
           setStatus(next)
           setDeleteAccountConfirm(false)
-          setSelectedId(null)
+          selectDraft(null)
           setDetail(null)
           selectedRef.current = null
           await refresh()
@@ -523,7 +533,7 @@ window.__ModuleLoader__.load({
           const next = await call('accounts/create', { label })
           setStatus(next)
           setDeleteAccountConfirm(false)
-          setSelectedId(null)
+          selectDraft(null)
           setDetail(null)
           selectedRef.current = null
           setNewAccountLabel('')
@@ -548,7 +558,7 @@ window.__ModuleLoader__.load({
         try {
           const next = await call('accounts/delete', { id: activeAccountId })
           setStatus(next)
-          setSelectedId(null)
+          selectDraft(null)
           setDetail(null)
           selectedRef.current = null
           setDeleteAccountConfirm(false)
@@ -747,7 +757,7 @@ window.__ModuleLoader__.load({
                     return
                   }
                   setDetail(null)
-                  setSelectedId(draft.id)
+                  selectDraft(draft.id)
                 },
               },
               h('span', { className: 'dsh-mail-item-top' },
@@ -773,7 +783,7 @@ window.__ModuleLoader__.load({
                       return
                     }
                     setDetail(null)
-                    setSelectedId(draft.id)
+                    selectDraft(draft.id)
                   },
                 },
                 h('span', { className: 'dsh-mail-recent-subject' }, draft.subject || t('(no subject)')),
@@ -794,7 +804,7 @@ window.__ModuleLoader__.load({
                       return
                     }
                     setDetail(null)
-                    setSelectedId(draft.id)
+                    selectDraft(draft.id)
                   },
                 },
                 h('span', { className: 'dsh-mail-recent-subject' }, draft.subject || t('(no subject)')),
@@ -830,7 +840,13 @@ window.__ModuleLoader__.load({
                       setNotice(t('Draft revised.'))
                     },
                     onSave: payload => run(
-                      () => call('draft/update', { id: detail.id, html: payload.html, text: payload.text, subject: payload.subject }),
+                      () => call('draft/update', {
+                        id: detail.id,
+                        html: payload.html,
+                        text: payload.text,
+                        subject: payload.subject,
+                        bcc: String(payload.bcc ?? '').split(',').map(value => value.trim()).filter(Boolean),
+                      }),
                       () => t('Draft saved.'),
                     ),
                     onApprove: () => run(
@@ -850,7 +866,7 @@ window.__ModuleLoader__.load({
                       () => t('New draft created for review.'),
                       value => value.id,
                     ),
-                    onDone: () => setSelectedId(null),
+                    onDone: () => selectDraft(null),
                   }),
           ),
         ),
@@ -889,6 +905,8 @@ window.__ModuleLoader__.load({
     function DraftView({ draft, busy, call, onSave, onApprove, onRetry, onReject, onReuse, onDone, onRevised, t }) {
       const [html, setHtml] = useState(draft.html)
       const [subject, setSubject] = useState(draft.subject)
+      const initialBcc = (draft.bcc ?? []).map(entry => entry.address).join(', ')
+      const [bcc, setBcc] = useState(initialBcc)
       const [confirm, setConfirm] = useState('')
       const [instruction, setInstruction] = useState('')
       const revisionAge = Date.now() - Date.parse(draft.revision?.requestedAt ?? '')
@@ -905,7 +923,7 @@ window.__ModuleLoader__.load({
       const editorRef = useRef(null)
       const skipHydrateRef = useRef(false)
       const loadedHtmlRef = useRef(draft.html)
-      const dirty = html !== draft.html || subject !== draft.subject
+      const dirty = html !== draft.html || subject !== draft.subject || bcc.trim() !== initialBcc.trim()
       const editable = draft.status !== 'sent' && draft.status !== 'rejected'
       const revisionBusy = revising || requesting
       const editorEditable = editable && !revisionBusy
@@ -1214,7 +1232,7 @@ window.__ModuleLoader__.load({
 
       async function sendCurrent(action) {
         if (dirty) {
-          const saved = await onSave({ html, subject })
+          const saved = await onSave({ html, subject, bcc })
           if (!saved) return
         }
         await action()
@@ -1226,6 +1244,7 @@ window.__ModuleLoader__.load({
             h('div', { className: 'dsh-mail-meta' },
               h('span', null, fill(t('To: {to}'), { to: draft.to.map(entry => entry.address).join(', ') || t('None') })),
               draft.cc?.length > 0 ? h('span', null, fill(t('Cc: {cc}'), { cc: draft.cc.map(entry => entry.address).join(', ') })) : null,
+              draft.bcc?.length > 0 ? h('span', null, fill(t('Bcc: {bcc}'), { bcc: draft.bcc.map(entry => entry.address).join(', ') })) : null,
               draft.sourceSubject ? h('span', null, fill(t('In reply to: {subject}'), { subject: draft.sourceSubject })) : null,
               sourceFrom !== '' ? h('span', null, fill(t('From: {from}'), { from: sourceFrom })) : null,
               h('span', null, draft.sourceUid ? fill(t('UID {uid}'), { uid: draft.sourceUid }) : t('Composed reply')),
@@ -1269,6 +1288,19 @@ window.__ModuleLoader__.load({
             disabled: !editable,
             onChange: event => { setConfirm(''); setSubject(event.target.value) },
           }),
+        ),
+        h('label', { className: 'dsh-mail-field' },
+          h('span', { className: 'dsh-mail-label' }, t('Bcc — hidden recipients')),
+          h('input', {
+            className: 'dsh-mail-input',
+            value: bcc,
+            disabled: !editable,
+            placeholder: t('Separate addresses with commas'),
+            spellCheck: false,
+            onChange: event => { setConfirm(''); setBcc(event.target.value) },
+          }),
+          h('p', { className: 'dsh-mail-editor-help' },
+            t('Bcc recipients are hidden from every other recipient and always require review.')),
         ),
         h('div', { className: 'dsh-mail-pane dsh-mail-review' },
           h('div', { className: 'dsh-mail-pane-head' },
@@ -1396,7 +1428,7 @@ window.__ModuleLoader__.load({
           editable
             ? h('button', {
               type: 'button', className: 'dsh-mail-button', disabled: busy || revisionBusy || !dirty,
-              onClick: () => { setConfirm(''); void onSave({ html, subject }) },
+              onClick: () => { setConfirm(''); void onSave({ html, subject, bcc }) },
             }, t('Save changes'))
             : null,
           editable

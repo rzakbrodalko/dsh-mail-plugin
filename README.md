@@ -34,7 +34,7 @@ Works with any standard IMAP4rev1 + SMTP submission server that supports LOGIN o
 Install the package through **Plugins → Add plugin** and use the package spec:
 
 ```text
-dsh-mail-plugin@1.8.0
+dsh-mail-plugin@1.9.0
 ```
 
 The equivalent agent operation is `plugin_manager` with `action: "install_bundle"` and that spec as `target`. Installation is profile-wide and survives restart.
@@ -74,6 +74,7 @@ Starting with 1.8, mailbox data lives under `$DSH_HOME/mail-plugin/accounts/<id>
    - **Always review** — every draft waits.
    - **Never review** — every draft is auto-approved. Use with care.
    - **Attachments** — a draft with any outgoing attachment always waits for review, regardless of this setting.
+- **Bcc** — hidden recipients always force review and never appear in message headers.
 6. Optionally enable **Automatic replies** and choose a polling interval.
 
 The password is written to the DSH credential store as `mail-plugin/<account-id>`. Settings, drafts, and watcher state are stored under `$DSH_HOME/mail-plugin/` (normally `~/.dsh/mail-plugin/`).

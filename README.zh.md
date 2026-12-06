@@ -35,7 +35,7 @@
 在 DSH 中打开 **插件 → 添加插件**，输入：
 
 ```text
-dsh-mail-plugin@1.8.0
+dsh-mail-plugin@1.9.0
 ```
 
 也可以让 Agent 使用 `plugin_manager`，`action: "install_bundle"`，`target` 填写上面的包名。安装对当前 profile 生效，重启后保留。
@@ -75,6 +75,7 @@ git+https://github.com/rzakbrodalko/dsh-mail-plugin.git#<完整40位提交>
    - **始终审核**
    - **从不审核**：所有草稿自动批准，请谨慎使用
    - **附件**：带有发送附件的草稿始终需要审核，不受此设置影响。
+- **密送**：隐藏收件人始终需要审核，且不会出现在邮件头中。
 6. 可选：启用 **自动回复** 并选择轮询间隔。
 
 密码保存在 DSH 凭据存储的 `mail-plugin/<account-id>` 记录中。设置、草稿和监听状态保存在 `$DSH_HOME/mail-plugin/`（通常是 `~/.dsh/mail-plugin/`）。

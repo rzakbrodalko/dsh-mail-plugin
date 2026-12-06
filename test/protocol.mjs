@@ -368,6 +368,23 @@ try {
   assert.equal(reused.sentAt, null)
   await service.rejectDraft(reused.id)
 
+  // Bcc is hidden, forces review, and is absent from message headers.
+  const bccReply = await service.createReply({
+    uid: 12,
+    html: '<p>Hidden copy.</p>',
+    bcc: ['hidden@partner.org'],
+  })
+  assert.equal(bccReply.reviewRequired, true)
+  assert.equal(bccReply.reviewReason, 'Bcc recipients require review')
+  assert.deepEqual(bccReply.bcc, ['hidden@partner.org'])
+  const bccDetail = service.draftDetail(bccReply.draftId)
+  assert.deepEqual(bccDetail.bcc.map(entry => entry.address), ['hidden@partner.org'])
+  assert.equal(bccDetail.to.some(entry => entry.address === 'hidden@partner.org'), false)
+  assert.equal(bccDetail.cc.some(entry => entry.address === 'hidden@partner.org'), false)
+  const bccSent = await service.approveDraft(bccReply.draftId)
+  assert.equal(bccSent.sent, true)
+  assert.doesNotMatch(smtp.captured.at(-1), /^Bcc:/m)
+
   // Account creation and switching rebind the account-scoped store.
   const accountDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-mail-accounts-protocol-'))
   const accountService = new MailService({ get: () => undefined }, {})

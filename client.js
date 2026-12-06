@@ -46,6 +46,8 @@ window.__ModuleLoader__.load({
       'Workspace': '工作区',
       'No workspaces': '没有工作区',
       'Create session': '创建会话',
+      'Delete account': '删除账户',
+      'Account deleted.': '账户已删除。',
       'Create account': '创建账户',
       'Cancel': '取消',
       'New account created.': '已创建新账户。',
@@ -378,6 +380,7 @@ window.__ModuleLoader__.load({
       const [sessionForm, setSessionForm] = useState(false)
       const [sessionWorkspaces, setSessionWorkspaces] = useState([])
       const [sessionWorkspaceId, setSessionWorkspaceId] = useState('')
+      const [deleteAccountConfirm, setDeleteAccountConfirm] = useState(false)
       const selectedRef = useRef(null)
       selectedRef.current = selectedId
 
@@ -497,6 +500,7 @@ window.__ModuleLoader__.load({
         try {
           const next = await call('accounts/switch', { id })
           setStatus(next)
+          setDeleteAccountConfirm(false)
           setSelectedId(null)
           setDetail(null)
           selectedRef.current = null
@@ -518,6 +522,7 @@ window.__ModuleLoader__.load({
         try {
           const next = await call('accounts/create', { label })
           setStatus(next)
+          setDeleteAccountConfirm(false)
           setSelectedId(null)
           setDetail(null)
           selectedRef.current = null
@@ -525,6 +530,30 @@ window.__ModuleLoader__.load({
           setAddingAccount(false)
           await refresh()
           setNotice(t('New account created.'))
+        } catch (failure) {
+          setError(failure instanceof Error ? failure.message : String(failure))
+        } finally {
+          setBusy(false)
+        }
+      }
+
+      async function deleteAccount() {
+        if (!deleteAccountConfirm) {
+          setDeleteAccountConfirm(true)
+          return
+        }
+        setBusy(true)
+        setError('')
+        setNotice('')
+        try {
+          const next = await call('accounts/delete', { id: activeAccountId })
+          setStatus(next)
+          setSelectedId(null)
+          setDetail(null)
+          selectedRef.current = null
+          setDeleteAccountConfirm(false)
+          await refresh()
+          setNotice(t('Account deleted.'))
         } catch (failure) {
           setError(failure instanceof Error ? failure.message : String(failure))
         } finally {
@@ -604,6 +633,14 @@ window.__ModuleLoader__.load({
               onClick: () => { void openSessionForm() },
               disabled: busy,
             }, t('Account session')),
+            activeAccountId !== '' && activeAccountId !== 'default'
+              ? h('button', {
+                type: 'button',
+                className: 'dsh-mail-button is-danger',
+                onClick: () => { void deleteAccount() },
+                disabled: busy,
+              }, deleteAccountConfirm ? t('Confirm delete') : t('Delete account'))
+              : null,
             lists.pending.length > 0
               ? h('span', { className: 'dsh-mail-badge is-warn' }, fill(t('{count} awaiting review'), { count: lists.pending.length }))
               : null,

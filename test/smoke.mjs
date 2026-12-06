@@ -310,6 +310,10 @@ assert.equal(new MailStore(multiDirectory).getActiveAccountId(), homeAccount.id)
 const unicodeAccount = await multiStore.createAccount('Żółciński Sławuś')
 assert.equal(unicodeAccount.label, 'Żółciński Sławuś')
 assert.match(unicodeAccount.id, /^acct-[a-f0-9]{12}$/)
+await multiStore.deleteAccount(unicodeAccount.id)
+assert.equal(fs.existsSync(path.join(multiDirectory, 'accounts', unicodeAccount.id)), false)
+assert.equal(multiStore.getAccounts().some(account => account.id === unicodeAccount.id), false)
+await assert.rejects(() => multiStore.deleteAccount('default'), /default account cannot be deleted/)
 fs.rmSync(multiDirectory, { recursive: true, force: true })
 
 // 12. Tools expose an optional account selector and resolve an account-scoped service.

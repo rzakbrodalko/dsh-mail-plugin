@@ -12,7 +12,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Changed
 
 - The default account keeps the existing `mail-plugin/default` credential key; additional accounts use `mail-plugin/accounts/<id>`.
-- The header account selector switches the active context, and **Add account** creates an empty account. Current tools operate on the active account; session-per-account routing is follow-up work.
+- The header account selector switches the active context, and **Add account** creates an empty account. Tools accept an optional `account` id and default to the active account; session-per-account routing is follow-up work.
 
 ## [1.7.1] - 2026-12-01
 

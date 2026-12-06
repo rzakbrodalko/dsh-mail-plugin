@@ -309,5 +309,13 @@ await multiStore.setActiveAccount('home')
 assert.equal(new MailStore(multiDirectory).getActiveAccountId(), 'home')
 fs.rmSync(multiDirectory, { recursive: true, force: true })
 
+// 12. Tools expose an optional account selector and resolve an account-scoped service.
+const toolDefs = service.tools()
+assert.equal(toolDefs.find(tool => tool.name === 'mail_list').parameters.properties.account.type, 'string')
+const toolAccount = await service.store.createAccount('Tool account')
+const toolService = service.forAccount(toolAccount.id)
+assert.equal(toolService.store.getSettings().account.name, 'Tool account')
+assert.equal(toolService.store.getActiveAccountId(), toolAccount.id)
+
 fs.rmSync(directory, { recursive: true, force: true })
 console.log('All mail plugin smoke tests passed')

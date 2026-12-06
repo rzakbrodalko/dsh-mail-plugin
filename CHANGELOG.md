@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Bcc recipients** on `mail_reply` and in the review editor. Bcc is hidden from message headers and from every other recipient, always forces user review, and is removed from `To`/`Cc` duplicates.
+
 ## [1.8.0] - 2026-12-06
 
 ### Added

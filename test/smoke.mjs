@@ -30,6 +30,7 @@ const built = buildMessage({
   from: { name: 'Zoë Sender', address: 'zoe@example.com' },
   to: [{ name: 'Jan', address: 'jan@partner.org' }],
   cc: [{ name: '', address: 'ops@example.com' }],
+  bcc: [{ name: '', address: 'hidden@example.com' }],
   subject: 'Re: Ünicode ✓',
   html: '<h1>Hello</h1><p>This is <strong>bold</strong> &amp; bright.</p>',
   text: '',
@@ -50,6 +51,7 @@ assert.equal(parsedBack.messageId, built.messageId)
 
 // 1b. Attachments produce multipart/mixed and survive the parser.
 const attachmentBytes = Buffer.from('%PDF-1.7\nproposal\n', 'utf8')
+assert.ok(!built.raw.includes('\nBcc:'), 'Bcc must not appear in message headers')
 const withAttachment = buildMessage({
   from: { name: 'Zoë', address: 'zoe@example.com' },
   to: [{ name: 'Jan', address: 'jan@partner.org' }],
@@ -160,6 +162,8 @@ store.getSettings().review.mode = 'never'
 assert.equal(service.reviewDecision([{ address: 'x@other.org' }]).required, false)
 assert.equal(service.reviewDecision([{ address: 'x@other.org' }], true).required, true)
 assert.equal(service.reviewDecision([{ address: 'x@other.org' }], true).reason, 'Attachments require review')
+assert.equal(service.reviewDecision([{ address: 'x@example.com' }], false, true).required, true)
+assert.equal(service.reviewDecision([{ address: 'x@example.com' }], false, true).reason, 'Bcc recipients require review')
 
 // 5b. Outgoing files are copied into the plugin store and verified at load time.
 const sourceAttachment = path.join(directory, 'source-proposal.pdf')

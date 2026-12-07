@@ -2,21 +2,25 @@
 
 English | [中文](README.zh.md)
 
-Email for **DeepSeek Harness (DSH)**: read a mailbox over IMAP, watch it for new messages, and send reviewed multipart HTML replies from an agent session.
+Email for **DeepSeek Harness (DSH)**: read one or more mailboxes over IMAP, watch them for new messages, and send reviewed multipart HTML replies from account-bound agent sessions.
 
 A community plugin for DSH. It is not an official DeepSeek project.
 
+- **Multiple mail accounts** — each mailbox has independent settings, contacts, drafts, watcher state, attachments, and an optional bound DSH session. The header account selector switches the active context.
 - **Sidebar panel** — `Mail` in the left sidebar, with Review, Contacts, and Settings tabs.
-- **Agent tools** — list/read mail, draft HTML replies, send approved drafts.
+- **Agent tools** — list/read mail, draft HTML replies, send approved drafts; an optional `account` argument targets a specific mailbox.
 - **Review gate** — replies to untrusted recipients wait for your approval.
 - **Visual review editor** — format replies directly; raw HTML remains available as an advanced option.
+- **Bcc recipients** — hidden recipients are editable in Review, always require approval, and never appear in message headers.
 - **Conversational revisions** — ask the model to make a draft more specific, shorter, warmer, or add an example, then review the result.
 - **Sent history and reuse** — click a recent sent message to inspect it, then create a fresh review draft with **Make a draft again**.
 - **Draft retention** — cap sent and rejected history in Settings; active drafts are never removed automatically.
+- **Stable Review selection** — the selected draft is remembered per account when you switch to a session and return.
 - **Trusted recipients** — whitelist exact addresses (`test@example.com`) or domains (`example.com`, including subdomains).
+- **Add sender to Contacts** — create an exact contact profile from a review draft without changing trust or review policy.
 - **Incoming attachments** — save decoded attachments to a bounded local folder with safe names, then inspect them with normal DSH tools.
 - **Outgoing attachments** — attach local files to a review draft; files are copied into plugin storage and sent as `multipart/mixed`.
-- **Background watcher** — polls for new mail and wakes the session that last used a Mail tool; trusted replies can be sent automatically.
+- **Background watcher** — polls every enabled account and wakes the session bound to that account; replies to trusted recipients can be sent automatically.
 - **No runtime dependencies** — small IMAP/SMTP/MIME implementation on Node built-ins.
 
 Works with any standard IMAP4rev1 + SMTP submission server that supports LOGIN or SASL PLAIN over TLS/STARTTLS. Provider-specific OAuth flows are not implemented; use an app password where required.
@@ -24,12 +28,12 @@ Works with any standard IMAP4rev1 + SMTP submission server that supports LOGIN o
 ## Requirements
 
 - DeepSeek Harness `>=0.2.2-rc.2 <0.3.0` with the Web UI (the sidebar panel and review route need the Web carrier).
-- An IMAP account and an SMTP submission account, usually the same mailbox.
+- One or more IMAP accounts and matching SMTP submission accounts, usually the same mailbox per account.
 - A provider that allows IMAP/SMTP access. Gmail requires an app password; Microsoft accounts that require OAuth are not supported.
 
 ## Installation
 
-### From npm (after release)
+### From npm
 
 Install the package through **Plugins → Add plugin** and use the package spec:
 
@@ -41,7 +45,7 @@ The equivalent agent operation is `plugin_manager` with `action: "install_bundle
 
 ### From GitHub
 
-Before the first npm release, or to track a fork, install a commit-pinned Git spec:
+To track a specific commit or fork, install a commit-pinned Git spec:
 
 ```text
 git+https://github.com/rzakbrodalko/dsh-mail-plugin.git#<full-40-character-commit>
@@ -74,10 +78,10 @@ Starting with 1.8, mailbox data lives under `$DSH_HOME/mail-plugin/accounts/<id>
    - **Always review** — every draft waits.
    - **Never review** — every draft is auto-approved. Use with care.
    - **Attachments** — a draft with any outgoing attachment always waits for review, regardless of this setting.
-- **Bcc** — hidden recipients always force review and never appear in message headers.
+   - **Bcc** — hidden recipients always force review and never appear in message headers.
 6. Optionally enable **Automatic replies** and choose a polling interval.
 
-The password is written to the DSH credential store as `mail-plugin/<account-id>`. Settings, drafts, and watcher state are stored under `$DSH_HOME/mail-plugin/` (normally `~/.dsh/mail-plugin/`).
+The password is written to the DSH credential store as `mail-plugin/<account-id>`. Per-account settings, drafts, and watcher state are stored under `$DSH_HOME/mail-plugin/accounts/<id>/`.
 
 ## Using it
 
@@ -97,7 +101,7 @@ The agent calls:
 |---|---|
 | `mail_list` | List recent messages with UID, sender, subject, date, unread state, and a preview |
 | `mail_read` | Read one message; optionally save attachments and mark it seen |
-| `mail_reply` | Create a multipart/alternative HTML reply draft; optionally attach local files |
+| `mail_reply` | Create a multipart/alternative HTML reply draft; optionally Cc/Bcc participants and attach local files |
 | `mail_send` | Send an approved or auto-approved draft, including its attachments |
 | `mail_drafts` | Inspect draft review/send state |
 | `mail_draft_get` | Read an existing draft for a user-requested revision |
@@ -190,7 +194,7 @@ Contacts also show their current trust status from **Settings → Review**:
 An exact trusted address does **not** make a domain-wide contact trusted; the domain badge requires a domain rule. Trust badges are informational and never change the trusted list or the review policy.
 
 
-Contact profiles **never** change the trusted-recipient list or the review policy. They only give the model context. Profiles are stored in `$DSH_HOME/mail-plugin/contacts.json` and are visible to the model, so do not put passwords or sensitive secrets in notes.
+Contact profiles **never** change the trusted-recipient list or the review policy. They only give the model context. Profiles are stored in `$DSH_HOME/mail-plugin/accounts/<id>/contacts.json` and are visible to the model, so do not put passwords or sensitive secrets in notes.
 
 `mail_list` includes a compact contact summary, `mail_read` includes the full sender profile, and `mail_reply` includes recipient profiles. The `mail_contacts` tool looks up one address or lists saved profiles.
 
@@ -201,7 +205,7 @@ In **Review**, **Add sender to Contacts** creates an exact address profile prefi
 Call `mail_read` with `saveAttachments: true` to decode attachments into:
 
 ```text
-$DSH_HOME/mail-plugin/attachments/<uid>-<timestamp>/
+$DSH_HOME/mail-plugin/accounts/<id>/attachments/<uid>-<timestamp>/
 ```
 
 Each result carries a sanitized filename, MIME type, size, `attachmentId`, and absolute local path. A `manifest.json` records what was saved.
@@ -212,7 +216,6 @@ Limits and safety:
 - Path separators and reserved names are stripped; files are written with owner-only permissions.
 - Files are never opened or executed by the plugin. Inspect them with normal DSH tools.
 - Attachments above the limits are reported as `skipped` with a reason.
-- Outgoing attachments are **not** supported in this release.
 
 Downloaded attachments can contain malware. Do not execute them, and treat their contents as untrusted data.
 
@@ -227,12 +230,12 @@ mail_reply({ uid: 18, html: "<p>Attached is the proposal.</p>", attachments: ["C
 At draft creation the plugin:
 
 1. Opens each file and enforces 10 MiB per file and 25 MiB total, with at most 10 files.
-2. Copies it into the plugin data directory under `outgoing/<draft-id>/` with a sanitized name and owner-only permissions.
+2. Copies it into the account directory under `outgoing/<draft-id>/` with a sanitized name and owner-only permissions.
 3. Records the SHA-256 hash, size, and MIME type.
 
 Attachments always force **review**, even for a trusted recipient or `never` review mode. The review panel lists the filenames and sizes. When the draft is approved, the server re-reads the copied files, verifies their hashes, and sends a `multipart/mixed` message with base64-encoded attachments.
 
-The stored copies are retained for audit after sending; clean `$DSH_HOME/mail-plugin/outgoing/` periodically if disk use matters.
+The stored copies are retained for audit after sending; clean `$DSH_HOME/mail-plugin/accounts/<id>/outgoing/` periodically if disk use matters.
 
 
 ### Background watcher
@@ -240,12 +243,12 @@ The stored copies are retained for audit after sending; clean `$DSH_HOME/mail-pl
 When enabled, the watcher polls the inbox (30–300 seconds, default 60) while DSH is running:
 
 1. New unseen messages above the saved UID position are detected.
-2. The session that last used a Mail tool is woken with a prompt listing those UIDs.
+2. The session bound to that account is woken with a prompt listing those UIDs.
 3. The agent reads them, drafts replies, and sends only when the review policy allows it.
 4. Messages from the mailbox itself and messages declaring `Auto-Submitted` are skipped to reduce reply loops.
 5. The position advances after queueing, so one message is not processed twice.
 
-Enabling the watcher records the current mailbox position, so existing messages are not processed. **Check now** runs one pass immediately. The watcher is polling, not IMAP IDLE, and needs a live DSH session to wake.
+Enabling the watcher records the current mailbox position, so existing messages are not processed. **Check now** runs one pass immediately. The watcher is polling, not IMAP IDLE, and needs the account's bound session. If that session cannot be resumed, the plugin reports a status error instead of sending mail to an unrelated session.
 
 ## Security
 
@@ -284,12 +287,14 @@ For the full threat model, reporting process, and hardening checklist, see [SECU
 
 ### Data at rest
 
-- `$DSH_HOME/mail-plugin/settings.json` contains addresses, server names, folder names, and the trusted list.
-- `$DSH_HOME/mail-plugin/drafts.json` contains full draft bodies and message metadata, including source message headers.
-- `$DSH_HOME/mail-plugin/watcher.json` contains the last UID and watcher state.
-- `$DSH_HOME/mail-plugin/contacts.json` contains the contact profiles and notes you entered.
-- `$DSH_HOME/mail-plugin/attachments/` contains saved incoming files and their manifest; it grows until you clean it up.
-- `$DSH_HOME/mail-plugin/outgoing/` contains copies of outgoing attachment files, grouped by draft id; it also grows until cleaned up.
+- `$DSH_HOME/mail-plugin/accounts.json` contains the account registry.
+- `$DSH_HOME/mail-plugin/accounts/<id>/settings.json` contains addresses, server names, folder names, and the trusted list.
+- `$DSH_HOME/mail-plugin/accounts/<id>/drafts.json` contains full draft bodies and message metadata, including source message headers.
+- `$DSH_HOME/mail-plugin/accounts/<id>/watcher.json` contains the last UID and watcher state.
+- `$DSH_HOME/mail-plugin/accounts/<id>/contacts.json` contains the contact profiles and notes you entered.
+- `$DSH_HOME/mail-plugin/accounts/<id>/attachments/` contains saved incoming files and their manifest; it grows until you clean it up.
+- `$DSH_HOME/mail-plugin/accounts/<id>/outgoing/` contains copies of outgoing attachment files, grouped by draft id; it also grows until cleaned up.
+- `$DSH_HOME/mail-plugin/` may also contain the legacy pre-1.8 layout kept as a migration backup.
 - Files are written with owner-only permissions where the platform supports it. Protect the DSH home directory and backups accordingly.
 
 ### Network and privacy
@@ -308,11 +313,12 @@ The plugin talks only to the IMAP and SMTP servers you configure. It contains no
 
 ## Limitations
 
-- One mailbox per installation; no multi-account selector.
+- Multiple mail accounts are supported; account data is isolated per opaque account id.
 - No OAuth sign-in; no Gmail API/Microsoft Graph. App passwords only.
 - Incoming attachments can be saved and inspected; outgoing attachments are supported for review drafts, with a 10 MiB per-file and 25 MiB total limit.
 - No IMAP IDLE; the watcher polls.
 - No draft folder synchronization; drafts live in the plugin store, not on the server.
+- No rule-based review policy beyond the trusted-recipient list; a structured rule engine is planned.
 - Plain-text extraction is heuristic; complex HTML may lose formatting.
 - Sent-folder append is best effort; a failure produces a warning but does not undo a successful send.
 - No self-signed TLS option.
@@ -326,9 +332,9 @@ The plugin talks only to the IMAP and SMTP servers you configure. It contains no
 | SMTP login fails | SMTP submission enabled, port 465 TLS or 587 STARTTLS, app password |
 | Certificate error | The server certificate must validate against the system trust store; self-signed certificates are rejected |
 | Sent copy warning | The configured Sent folder may not exist or may be read-only |
-| Watcher does nothing | Watcher enabled, interval saved, DSH running, a live session has used a Mail tool, status shows no error |
+| Watcher does nothing | Watcher enabled, interval saved, DSH running, account session bound and live, status shows no error |
 | No reply to an untrusted sender | The draft is waiting in Mail → Review; the agent cannot approve it |
-| “No active watcher session” | Open a chat and use a Mail tool once, then check the status line |
+| “No active account session” | Open the account in Mail and use **Account session**, then check the status line |
 
 ## Development
 

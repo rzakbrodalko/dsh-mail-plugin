@@ -2,22 +2,25 @@
 
 [English](README.md) | 中文
 
-**DeepSeek Harness（DSH）邮件插件**：通过 IMAP 读取邮箱、监听新邮件，并在 Agent 会话中发送经过审核的 multipart HTML 回复。
+**DeepSeek Harness（DSH）邮件插件**：通过 IMAP 读取一个或多个邮箱、监听新邮件，并在绑定账户的 Agent 会话中发送经过审核的 multipart HTML 回复。
 
 这是一个社区插件，不是 DeepSeek 官方项目。
 
+- **多邮箱账户**：每个邮箱拥有独立设置、联系人、草稿、监听状态、附件和可选的绑定 DSH 会话；顶部账户选择器切换当前上下文。
 - **侧边栏面板**：左侧 **邮件** 入口，包含“审核”“联系人”和“设置”三个标签页。
-- **Agent 工具**：列出/读取邮件、起草 HTML 回复、发送已批准的草稿。
+- **Agent 工具**：列出/读取邮件、起草 HTML 回复、发送已批准的草稿；可选 `account` 参数指定邮箱。
 - **审核机制**：未受信任收件人的回复必须由你批准后才会发送。
 - **可视化审核编辑器**：直接排版回复；原始 HTML 作为高级选项保留。
+- **密送收件人**：密送可在审核面板编辑，始终需要批准，且不会写入邮件头。
 - **对话式修改**：让模型把草稿写得更具体、更简短、更亲切，或添加示例，然后审核结果。
 - **已发送历史与再次创建**：点击最近发送的邮件查看详情，然后用**再次创建草稿**生成新的待审核草稿。
 - **草稿保留**：在设置中限制已发送和已拒绝草稿数量；活动草稿不会被自动删除。
+- **稳定的审核选择**：切换到会话再返回时，按账户记住选中的草稿。
 - **受信任收件人**：支持精确地址（`test@example.com`）和域名（`example.com`，含子域名）。
-- **联系人档案**：为地址或域名记录姓名、关系、语言、语气和备注，帮助 Agent 选择合适的沟通方式。
+- **将发件人添加到联系人**：从审核草稿创建精确联系人档案，不改变信任或审核策略。
 - **接收附件**：可将解码后的附件保存到受限的本地目录，并使用 DSH 常规工具查看。
 - **发送附件**：可为审核草稿附加本地文件；文件会复制到插件存储，并以 `multipart/mixed` 发送。
-- **后台监听**：轮询新邮件并唤醒最近使用过邮件工具的会话；受信任收件人可自动发送。
+- **后台监听**：轮询所有已启用账户，并唤醒与收件账户绑定的会话；受信任收件人可自动发送。
 - **无运行时依赖**：基于 Node 内置模块实现的轻量 IMAP/SMTP/MIME。
 
 适用于支持 LOGIN 或 SASL PLAIN、并通过 TLS/STARTTLS 提供 IMAP4rev1 和 SMTP 提交的标准邮箱。未实现各服务商专用的 OAuth 流程；需要时请使用应用专用密码。
@@ -25,7 +28,7 @@
 ## 环境要求
 
 - DeepSeek Harness `>=0.2.2-rc.2 <0.3.0`，并使用 Web UI（侧边栏面板和审核接口依赖 Web carrier）。
-- 一个支持 IMAP 和 SMTP 提交的邮箱账户。
+- 一个或多个支持 IMAP 和 SMTP 提交的邮箱账户（通常每个账户使用同一邮箱）。
 - Gmail 需要应用专用密码；要求 OAuth 的 Microsoft 账户不受支持。
 
 ## 安装
@@ -42,7 +45,7 @@ dsh-mail-plugin@1.10.0
 
 ### 从 GitHub 安装
 
-如果要跟踪某个提交：
+如果要跟踪特定提交或 fork：
 
 ```text
 git+https://github.com/rzakbrodalko/dsh-mail-plugin.git#<完整40位提交>
@@ -75,10 +78,10 @@ git+https://github.com/rzakbrodalko/dsh-mail-plugin.git#<完整40位提交>
    - **始终审核**
    - **从不审核**：所有草稿自动批准，请谨慎使用
    - **附件**：带有发送附件的草稿始终需要审核，不受此设置影响。
-- **密送**：隐藏收件人始终需要审核，且不会出现在邮件头中。
+   - **密送**：隐藏收件人始终需要审核，且不会出现在邮件头中。
 6. 可选：启用 **自动回复** 并选择轮询间隔。
 
-密码保存在 DSH 凭据存储的 `mail-plugin/<account-id>` 记录中。设置、草稿和监听状态保存在 `$DSH_HOME/mail-plugin/`（通常是 `~/.dsh/mail-plugin/`）。
+密码保存在 DSH 凭据存储的 `mail-plugin/<account-id>` 记录中。每个账户的设置、草稿和监听状态保存在 `$DSH_HOME/mail-plugin/accounts/<id>/`。
 
 ## 使用
 
@@ -98,7 +101,7 @@ Agent 会调用：
 |---|---|
 | `mail_list` | 列出最近邮件：UID、发件人、主题、日期、未读状态、摘要 |
 | `mail_read` | 读取一封邮件，可选择保存附件并标记为已读 |
-| `mail_reply` | 创建 multipart/alternative HTML 回复草稿；可选择附加本地文件 |
+| `mail_reply` | 创建 multipart/alternative HTML 回复草稿；可选抄送/密送参与者并添加本地附件 |
 | `mail_send` | 发送已批准或自动批准的草稿及其附件 |
 | `mail_drafts` | 查看草稿的审核/发送状态 |
 | `mail_draft_get` | 读取现有草稿，供用户请求修改 |
@@ -191,7 +194,7 @@ Agent 会调用：
 精确地址受信任**不会**让整个域名联系人变为受信任；域名徽标需要域名规则。信任徽标仅作提示，不会改变受信任列表或审核策略。
 
 
-联系人档案**不会**改变受信任收件人或审核策略，只向模型提供上下文。档案保存在 `$DSH_HOME/mail-plugin/contacts.json`，并且对模型可见，因此不要在备注中填写密码或敏感机密。
+联系人档案**不会**改变受信任收件人或审核策略，只向模型提供上下文。档案保存在 `$DSH_HOME/mail-plugin/accounts/<id>/contacts.json`，并且对模型可见，因此不要在备注中填写密码或敏感机密。
 
 `mail_list` 返回发件人的简要联系人信息，`mail_read` 返回完整档案，`mail_reply` 返回收件人档案。`mail_contacts` 工具可查询单个地址或列出档案。
 
@@ -202,7 +205,7 @@ Agent 会调用：
 调用 `mail_read` 时设置 `saveAttachments: true`，附件会解码并保存到：
 
 ```text
-$DSH_HOME/mail-plugin/attachments/<uid>-<时间戳>/
+$DSH_HOME/mail-plugin/accounts/<id>/attachments/<uid>-<时间戳>/
 ```
 
 返回结果包含安全化后的文件名、MIME 类型、大小、`attachmentId` 和本地绝对路径。目录中的 `manifest.json` 记录保存清单。
@@ -227,12 +230,12 @@ mail_reply({ uid: 18, html: "<p>提案见附件。</p>", attachments: ["C:\\desi
 创建草稿时，插件会：
 
 1. 检查文件大小：单个 10 MiB、总计 25 MiB，最多 10 个。
-2. 将文件复制到插件数据目录的 `outgoing/<draft-id>/`，使用安全文件名和仅所有者权限。
+2. 将文件复制到账户目录的 `outgoing/<draft-id>/`，使用安全文件名和仅所有者权限。
 3. 记录 SHA-256、大小和 MIME 类型。
 
 带附件的草稿**始终需要审核**，即使收件人受信任或审核策略为“从不审核”。审核面板会列出文件名和大小。批准后，服务端会重新读取复制文件、校验哈希，并以 base64 编码的 `multipart/mixed` 消息发送。
 
-发送后复制文件会保留用于审计；如在意磁盘占用，可定期清理 `$DSH_HOME/mail-plugin/outgoing/`。
+发送后复制文件会保留用于审计；如在意磁盘占用，可定期清理 `$DSH_HOME/mail-plugin/accounts/<id>/outgoing/`。
 
 
 ### 后台监听
@@ -240,12 +243,12 @@ mail_reply({ uid: 18, html: "<p>提案见附件。</p>", attachments: ["C:\\desi
 启用后，DSH 运行期间会按 30–300 秒（默认 60 秒）轮询收件箱：
 
 1. 检测保存的 UID 位置之后的新未读邮件。
-2. 唤醒最近使用过邮件工具的会话，并附带 UID 列表。
+2. 唤醒与收件账户绑定的会话，并附带 UID 列表。
 3. Agent 读取邮件、起草回复；只有审核策略允许时才发送。
 4. 跳过来自本邮箱自身和带有 `Auto-Submitted` 头的邮件，降低回复循环风险。
 5. 入队后推进 UID 位置，避免重复处理。
 
-启用监听时会记录当前邮箱位置，因此不会处理之前的旧邮件。**立即检查** 可以手动执行一次。监听基于轮询，不是 IMAP IDLE，并且需要一个活动的 DSH 会话。
+启用监听时会记录当前邮箱位置，因此不会处理之前的旧邮件。**立即检查** 可以手动执行一次。监听基于轮询，不是 IMAP IDLE，并使用账户绑定的会话；如果该会话无法恢复，会显示状态错误，而不是把邮件发给无关会话。
 
 ## 安全
 
@@ -283,12 +286,14 @@ mail_reply({ uid: 18, html: "<p>提案见附件。</p>", attachments: ["C:\\desi
 
 ### 本地数据
 
-- `$DSH_HOME/mail-plugin/settings.json`：地址、服务器、文件夹、信任列表。
-- `$DSH_HOME/mail-plugin/drafts.json`：完整草稿正文和邮件元数据。
-- `$DSH_HOME/mail-plugin/watcher.json`：最近 UID 和监听状态。
-- `$DSH_HOME/mail-plugin/contacts.json`：你填写的联系人档案和备注。
-- `$DSH_HOME/mail-plugin/attachments/`：保存的接收附件和清单；需要定期清理。
-- `$DSH_HOME/mail-plugin/outgoing/`：发送附件的副本，按草稿 id 分组；也需要定期清理。
+- `$DSH_HOME/mail-plugin/accounts.json`：账户注册表。
+- `$DSH_HOME/mail-plugin/accounts/<id>/settings.json`：地址、服务器、文件夹、信任列表。
+- `$DSH_HOME/mail-plugin/accounts/<id>/drafts.json`：完整草稿正文和邮件元数据。
+- `$DSH_HOME/mail-plugin/accounts/<id>/watcher.json`：最近 UID 和监听状态。
+- `$DSH_HOME/mail-plugin/accounts/<id>/contacts.json`：你填写的联系人档案和备注。
+- `$DSH_HOME/mail-plugin/accounts/<id>/attachments/`：保存的接收附件和清单；需要定期清理。
+- `$DSH_HOME/mail-plugin/accounts/<id>/outgoing/`：发送附件的副本，按草稿 id 分组；也需要定期清理。
+- `$DSH_HOME/mail-plugin/` 还可能包含 1.8 之前旧布局的迁移备份。
 - 在支持的平台上以仅所有者可读写的权限写入。请保护 DSH home 和备份。
 
 ### 网络与隐私
@@ -307,11 +312,12 @@ mail_reply({ uid: 18, html: "<p>提案见附件。</p>", attachments: ["C:\\desi
 
 ## 限制
 
-- 每个安装只支持一个邮箱，没有多账户选择器。
+- 支持多个邮箱账户；每个不透明账户 id 的数据相互隔离。
 - 不支持 OAuth；仅支持应用专用密码。
 - 接收附件可以保存和查看；审核草稿可以发送附件，限制为单个 10 MiB、总计 25 MiB。
 - 没有 IMAP IDLE；监听基于轮询。
 - 草稿不同步到服务器草稿箱，保存在插件本地。
+- 除受信任收件人列表外，尚无基于规则的审核策略；结构化规则引擎在计划中。
 - 纯文本提取是启发式的，复杂 HTML 可能丢失格式。
 - 已发送副本写入是尽力而为；失败会给出警告，但不会回滚已成功的发送。
 - 面板目前提供英文和简体中文；其他语言回退到英文。
@@ -326,9 +332,9 @@ mail_reply({ uid: 18, html: "<p>提案见附件。</p>", attachments: ["C:\\desi
 | SMTP 登录失败 | 是否启用 SMTP 提交、465/TLS 或 587/STARTTLS、应用专用密码 |
 | 证书错误 | 服务器证书必须通过系统信任链验证；不支持自签名证书 |
 | 已发送副本警告 | 配置的已发送文件夹不存在或只读 |
-| 监听没有反应 | 是否启用、间隔是否保存、DSH 是否运行、活动会话是否用过邮件工具、状态是否报错 |
+| 监听没有反应 | 是否启用、间隔是否保存、DSH 是否运行、账户会话是否已绑定且活动、状态是否报错 |
 | 未受信任发件人没有收到回复 | 草稿在“邮件 → 审核”等待批准；Agent 无权批准 |
-| “没有活动的监听会话” | 先在聊天中使用一次邮件工具，再查看状态 |
+| “没有活动的账户会话” | 在邮件面板打开该账户并使用 **账户会话**，再查看状态 |
 
 ## 开发
 

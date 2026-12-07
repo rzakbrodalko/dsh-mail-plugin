@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Add sender to Contacts** from the review panel. The action creates an exact address profile prefilled with the source sender's display name; it never changes the review policy or trusted recipients.
+
 ## [1.9.0] - 2026-12-07
 
 ### Added

@@ -385,6 +385,12 @@ try {
   assert.equal(bccSent.sent, true)
   assert.doesNotMatch(smtp.captured.at(-1), /^Bcc:/m)
 
+  // A review draft can promote its source sender to an exact contact profile.
+  const sourceContact = await service.addDraftSenderContact(bccReply.draftId)
+  assert.equal(sourceContact.match, 'alice@partner.org')
+  assert.equal(sourceContact.name, 'Alice')
+  assert.equal((await service.addDraftSenderContact(bccReply.draftId)).id, sourceContact.id)
+
   // Account creation and switching rebind the account-scoped store.
   const accountDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-mail-accounts-protocol-'))
   const accountService = new MailService({ get: () => undefined }, {})

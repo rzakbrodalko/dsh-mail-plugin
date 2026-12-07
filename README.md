@@ -192,6 +192,8 @@ Contact profiles **never** change the trusted-recipient list or the review polic
 
 `mail_list` includes a compact contact summary, `mail_read` includes the full sender profile, and `mail_reply` includes recipient profiles. The `mail_contacts` tool looks up one address or lists saved profiles.
 
+In **Review**, **Add sender to Contacts** creates an exact address profile prefilled from the source sender's display name. It does not add the sender to the trusted list or change the review policy.
+
 ### Incoming attachments
 
 Call `mail_read` with `saveAttachments: true` to decode attachments into:

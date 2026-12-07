@@ -390,9 +390,28 @@ window.__ModuleLoader__.load({
       const [sessionWorkspaceId, setSessionWorkspaceId] = useState('')
       const [deleteAccountConfirm, setDeleteAccountConfirm] = useState(false)
       const selectedRef = useRef(null)
-      const selectDraft = id => {
+      const selectionKey = accountId => `dsh-mail:review-selection:${accountId}`
+      const readSelection = accountId => {
+        if (typeof accountId !== 'string' || accountId === '' || typeof localStorage === 'undefined') return null
+        try {
+          return localStorage.getItem(selectionKey(accountId))
+        } catch {
+          return null
+        }
+      }
+      const rememberSelection = (accountId, id) => {
+        if (typeof accountId !== 'string' || accountId === '' || typeof localStorage === 'undefined') return
+        if (id === null) return
+        try {
+          localStorage.setItem(selectionKey(accountId), id)
+        } catch {
+          // Private-mode storage failures must not break the panel.
+        }
+      }
+      const selectDraft = (id, accountId = activeAccountId) => {
         selectedRef.current = id
         setSelectedId(id)
+        rememberSelection(accountId, id)
       }
 
       // Success notices are transient; keep errors until the next action.
@@ -420,11 +439,20 @@ window.__ModuleLoader__.load({
             ...(nextLists.recent ?? []),
             ...(nextLists.rejected ?? []),
           ].map(draft => draft.id)
-          const current = preferredId ?? selectedRef.current
-          const nextId = preferredId !== undefined
-            ? (preferredId !== null && reviewIds.includes(preferredId) ? preferredId : (activeIds[0] ?? null))
-            : current
-          if (preferredId !== undefined || current === null) selectDraft(nextId)
+          const saved = selectedRef.current === null ? readSelection(nextStatus.accountId) : null
+          let nextId
+          if (preferredId !== undefined) {
+            nextId = preferredId !== null && reviewIds.includes(preferredId) ? preferredId : (activeIds[0] ?? null)
+          } else if (selectedRef.current !== null) {
+            nextId = selectedRef.current
+          } else if (saved !== null && reviewIds.includes(saved)) {
+            nextId = saved
+          } else {
+            nextId = activeIds[0] ?? null
+          }
+          if (preferredId !== undefined || selectedRef.current === null) {
+            selectDraft(nextId, nextStatus.accountId)
+          }
           return nextId
         } catch (failure) {
           setError(failure instanceof Error ? failure.message : String(failure))

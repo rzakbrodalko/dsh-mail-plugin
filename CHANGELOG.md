@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.10.0] - 2026-12-07
+
+### Added
+
+- **Add sender to Contacts** from the review panel. The action creates an exact address profile prefilled with the source sender's display name; it never changes the review policy or trusted recipients.
+- **Review selection memory**: the selected draft is remembered per account and restored when returning to the Mail panel. Background polling never replaces the user's selection.
+
 ## [1.9.0] - 2026-12-07
 
 ### Added

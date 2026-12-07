@@ -61,6 +61,9 @@ window.__ModuleLoader__.load({
       'Separate addresses with commas': '用逗号分隔地址',
       'Bcc recipients are hidden from every other recipient and always require review.': '密送收件人对其他所有收件人不可见，并且始终需要审核。',
       'Bcc recipients require review': '密送收件人需要审核',
+      'Add sender to Contacts': '将发件人添加到联系人',
+      'Adding…': '添加中…',
+      'Sender added to Contacts.': '发件人已添加到联系人。',
       'In reply to: {subject}': '回复：{subject}',
       'From: {from}': '发件人：{from}',
       'UID {uid}': 'UID {uid}',
@@ -387,9 +390,28 @@ window.__ModuleLoader__.load({
       const [sessionWorkspaceId, setSessionWorkspaceId] = useState('')
       const [deleteAccountConfirm, setDeleteAccountConfirm] = useState(false)
       const selectedRef = useRef(null)
-      const selectDraft = id => {
+      const selectionKey = accountId => `dsh-mail:review-selection:${accountId}`
+      const readSelection = accountId => {
+        if (typeof accountId !== 'string' || accountId === '' || typeof localStorage === 'undefined') return null
+        try {
+          return localStorage.getItem(selectionKey(accountId))
+        } catch {
+          return null
+        }
+      }
+      const rememberSelection = (accountId, id) => {
+        if (typeof accountId !== 'string' || accountId === '' || typeof localStorage === 'undefined') return
+        if (id === null) return
+        try {
+          localStorage.setItem(selectionKey(accountId), id)
+        } catch {
+          // Private-mode storage failures must not break the panel.
+        }
+      }
+      const selectDraft = (id, accountId = activeAccountId) => {
         selectedRef.current = id
         setSelectedId(id)
+        rememberSelection(accountId, id)
       }
 
       // Success notices are transient; keep errors until the next action.
@@ -417,11 +439,20 @@ window.__ModuleLoader__.load({
             ...(nextLists.recent ?? []),
             ...(nextLists.rejected ?? []),
           ].map(draft => draft.id)
-          const current = preferredId ?? selectedRef.current
-          const nextId = preferredId !== undefined
-            ? (preferredId !== null && reviewIds.includes(preferredId) ? preferredId : (activeIds[0] ?? null))
-            : current
-          if (preferredId !== undefined || current === null) selectDraft(nextId)
+          const saved = selectedRef.current === null ? readSelection(nextStatus.accountId) : null
+          let nextId
+          if (preferredId !== undefined) {
+            nextId = preferredId !== null && reviewIds.includes(preferredId) ? preferredId : (activeIds[0] ?? null)
+          } else if (selectedRef.current !== null) {
+            nextId = selectedRef.current
+          } else if (saved !== null && reviewIds.includes(saved)) {
+            nextId = saved
+          } else {
+            nextId = activeIds[0] ?? null
+          }
+          if (preferredId !== undefined || selectedRef.current === null) {
+            selectDraft(nextId, nextStatus.accountId)
+          }
           return nextId
         } catch (failure) {
           setError(failure instanceof Error ? failure.message : String(failure))
@@ -835,6 +866,10 @@ window.__ModuleLoader__.load({
                     busy,
                     call,
                     t,
+                    onSenderAdded: () => run(
+                      () => call('draft/sender-contact', { id: detail.id }),
+                      () => t('Sender added to Contacts.'),
+                    ),
                     onRevised: next => {
                       setDetail(next)
                       setNotice(t('Draft revised.'))
@@ -902,9 +937,10 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function DraftView({ draft, busy, call, onSave, onApprove, onRetry, onReject, onReuse, onDone, onRevised, t }) {
+    function DraftView({ draft, busy, call, onSave, onApprove, onRetry, onReject, onReuse, onDone, onRevised, onSenderAdded, t }) {
       const [html, setHtml] = useState(draft.html)
       const [subject, setSubject] = useState(draft.subject)
+      const [contactBusy, setContactBusy] = useState(false)
       const initialBcc = (draft.bcc ?? []).map(entry => entry.address).join(', ')
       const [bcc, setBcc] = useState(initialBcc)
       const [confirm, setConfirm] = useState('')
@@ -1249,6 +1285,21 @@ window.__ModuleLoader__.load({
               sourceFrom !== '' ? h('span', null, fill(t('From: {from}'), { from: sourceFrom })) : null,
               h('span', null, draft.sourceUid ? fill(t('UID {uid}'), { uid: draft.sourceUid }) : t('Composed reply')),
             ),
+            draft.sourceFrom?.length > 0 && draft.sourceContactExact !== true
+              ? h('button', {
+                type: 'button',
+                className: 'dsh-mail-button is-quiet dsh-mail-inline-action',
+                disabled: busy || contactBusy,
+                onClick: async () => {
+                  setContactBusy(true)
+                  try {
+                    await onSenderAdded()
+                  } finally {
+                    setContactBusy(false)
+                  }
+                },
+              }, contactBusy ? t('Adding…') : t('Add sender to Contacts'))
+              : null,
           ),
           h('span', { className: `dsh-mail-pill is-${statusTone(draft.status)}` },
             draft.status === 'pending_review' ? t('Awaiting review')
@@ -2010,6 +2061,7 @@ window.__ModuleLoader__.load({
 .dsh-mail-detail-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:6px}
 .dsh-mail-detail-title{margin:0 0 4px;font-size:17px;line-height:24px;font-weight:500;overflow-wrap:anywhere}
 .dsh-mail-meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--dsw-alias-label-secondary)}
+.dsh-mail-inline-action{margin-top:8px;height:28px;font-size:12px}
 .dsh-mail-reason{font-size:12px;color:var(--dsw-alias-state-warn-primary);margin:6px 0 0}
 .dsh-mail-source{margin:6px 0 0;font-size:12px;color:var(--dsw-alias-label-secondary);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .dsh-mail-attachments{margin-top:10px;padding:10px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-1)}

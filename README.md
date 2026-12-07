@@ -34,7 +34,7 @@ Works with any standard IMAP4rev1 + SMTP submission server that supports LOGIN o
 Install the package through **Plugins → Add plugin** and use the package spec:
 
 ```text
-dsh-mail-plugin@1.9.0
+dsh-mail-plugin@1.10.0
 ```
 
 The equivalent agent operation is `plugin_manager` with `action: "install_bundle"` and that spec as `target`. Installation is profile-wide and survives restart.
@@ -110,6 +110,8 @@ A reply is delivered only by `mail_send`. If `mail_reply` reports `reviewRequire
 ### Review editor
 
 The review panel opens on the **only** editing surface: a visual editor with basic email formatting: bold, italic, underline, headings, bulleted and numbered lists, quotes, links, clear formatting, undo, and redo. The message is not duplicated by a separate preview; raw HTML remains available under **Advanced: HTML source** for tables, images, and precise markup.
+
+The selected draft is remembered **per account**, including when you switch to a session and return to Mail. Background refreshes do not replace it; if the draft no longer exists, the first active draft is selected.
 
 - Pasted content is sanitized: scripts, iframes, event handlers, and unsafe URLs are removed.
 - **Advanced: HTML source** is collapsed by default for precise markup, tables, or images.
@@ -191,6 +193,8 @@ An exact trusted address does **not** make a domain-wide contact trusted; the do
 Contact profiles **never** change the trusted-recipient list or the review policy. They only give the model context. Profiles are stored in `$DSH_HOME/mail-plugin/contacts.json` and are visible to the model, so do not put passwords or sensitive secrets in notes.
 
 `mail_list` includes a compact contact summary, `mail_read` includes the full sender profile, and `mail_reply` includes recipient profiles. The `mail_contacts` tool looks up one address or lists saved profiles.
+
+In **Review**, **Add sender to Contacts** creates an exact address profile prefilled from the source sender's display name. It does not add the sender to the trusted list or change the review policy.
 
 ### Incoming attachments
 

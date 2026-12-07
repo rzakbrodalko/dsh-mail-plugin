@@ -1257,7 +1257,7 @@ window.__ModuleLoader__.load({
               sourceFrom !== '' ? h('span', null, fill(t('From: {from}'), { from: sourceFrom })) : null,
               h('span', null, draft.sourceUid ? fill(t('UID {uid}'), { uid: draft.sourceUid }) : t('Composed reply')),
             ),
-            draft.sourceFrom?.length > 0 && draft.sourceContact === null
+            draft.sourceFrom?.length > 0 && draft.sourceContactExact !== true
               ? h('button', {
                 type: 'button',
                 className: 'dsh-mail-button is-quiet dsh-mail-inline-action',

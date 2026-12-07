@@ -389,6 +389,7 @@ try {
   const sourceContact = await service.addDraftSenderContact(bccReply.draftId)
   assert.equal(sourceContact.match, 'alice@partner.org')
   assert.equal(sourceContact.name, 'Alice')
+  assert.equal(service.draftDetail(bccReply.draftId).sourceContactExact, true)
   assert.equal((await service.addDraftSenderContact(bccReply.draftId)).id, sourceContact.id)
 
   // Account creation and switching rebind the account-scoped store.

@@ -66,7 +66,7 @@ export async function apply(ctx, config) {
         const endpoint = url.pathname.startsWith(`${ROUTE}/`)
           ? url.pathname.slice(ROUTE.length + 1)
           : ''
-        if (!/^[a-z]+(?:\/[a-z]+)?$/.test(endpoint)) {
+        if (!/^[a-z]+(?:-[a-z]+)*(?:\/[a-z]+(?:-[a-z]+)*)?$/.test(endpoint)) {
           response.writeHead(404)
           response.end()
           return

@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.10.1] - 2026-12-07
+
+### Fixed
+
+- The `/mail-rpc` router now accepts hyphenated endpoint names. The **Add sender to Contacts** action (`draft/sender-contact`) no longer returns 404 after the UI sends the request.
+
 ## [1.10.0] - 2026-12-07
 
 ### Added

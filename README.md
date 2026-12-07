@@ -6,6 +6,8 @@ Email for **DeepSeek Harness (DSH)**: read one or more mailboxes over IMAP, watc
 
 A community plugin for DSH. It is not an official DeepSeek project.
 
+The runtime-independent form of the same review-gate pattern — a contract, a reference implementation and its test suites — lives in [review-gated-email](https://github.com/rzakbrodalko/review-gated-email).
+
 - **Multiple mail accounts** — each mailbox has independent settings, contacts, drafts, watcher state, attachments, and an optional bound DSH session. The header account selector switches the active context.
 - **Sidebar panel** — `Mail` in the left sidebar, with Review, Contacts, and Settings tabs.
 - **Agent tools** — list/read mail, draft HTML replies, send approved drafts; an optional `account` argument targets a specific mailbox.

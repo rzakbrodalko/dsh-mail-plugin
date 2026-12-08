@@ -392,6 +392,48 @@ try {
   assert.equal(service.draftDetail(bccReply.draftId).sourceContactExact, true)
   assert.equal((await service.addDraftSenderContact(bccReply.draftId)).id, sourceContact.id)
 
+  // A new message creates its own thread and always waits for review.
+  const newThread = await service.createNewThread({
+    to: ['bob@partner.org'],
+    cc: ['ops@partner.org'],
+    subject: 'Separate topic',
+    html: '<p>A separate message.</p>',
+    contextUid: 12,
+  })
+  assert.equal(newThread.kind, 'new')
+  assert.equal(newThread.status, 'pending_review')
+  assert.equal(newThread.reviewRequired, true)
+  assert.equal(newThread.reviewReason, 'New messages require review')
+  assert.equal(newThread.context.subject, 'Quarterly plan')
+  const newDetail = service.draftDetail(newThread.draftId)
+  assert.equal(newDetail.kind, 'new')
+  assert.equal(newDetail.inReplyTo, null)
+  assert.equal(newDetail.references, '')
+  assert.equal(newDetail.sourceUid, null)
+  await service.rejectDraft(newThread.draftId)
+  const sentNewThread = await service.createNewThread({
+    to: ['bob@partner.org'],
+    subject: 'Fresh conversation',
+    html: '<p>No thread references.</p>',
+  })
+  const approvedNewThread = await service.approveDraft(sentNewThread.draftId)
+  assert.equal(approvedNewThread.sent, true)
+  const newRaw = smtp.captured.at(-1)
+  assert.doesNotMatch(newRaw, /^In-Reply-To:/m)
+  assert.doesNotMatch(newRaw, /^References:/m)
+
+  // Sent history can be archived, restored, and removed locally.
+  const archived = await service.archiveDraft(bccReply.draftId)
+  assert.ok(archived.archivedAt)
+  const archivedList = await service.handleRpc('drafts/list')
+  assert.equal(archivedList.recent.some(entry => entry.id === bccReply.draftId), false)
+  assert.equal(archivedList.archivedSent.some(entry => entry.id === bccReply.draftId), true)
+  const restored = await service.restoreDraft(bccReply.draftId)
+  assert.equal(restored.archivedAt, null)
+  await service.archiveDraft(bccReply.draftId)
+  await service.removeHistoryDraft(bccReply.draftId)
+  assert.equal(service.store.getDraft(bccReply.draftId), undefined)
+
   // Account creation and switching rebind the account-scoped store.
   const accountDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-mail-accounts-protocol-'))
   const accountService = new MailService({ get: () => undefined }, {})

@@ -247,8 +247,9 @@ await retentionStore.mutate(() => [
   draftAt('r1', 'rejected', '2026-01-01T00:00:00.000Z'),
   draftAt('r2', 'rejected', '2026-02-01T00:00:00.000Z'),
   draftAt('p1', 'pending_review', '2026-01-01T00:00:00.000Z'),
+  { ...draftAt('a1', 'sent', '2025-01-01T00:00:00.000Z'), archivedAt: '2026-03-01T00:00:00.000Z' },
 ])
-assert.deepEqual(retentionStore.listDrafts().map(draft => draft.id).sort(), ['p1', 'r2', 's2'])
+assert.deepEqual(retentionStore.listDrafts().map(draft => draft.id).sort(), ['a1', 'p1', 'r2', 's2'])
 assert.equal(fs.existsSync(outgoing), false)
 fs.rmSync(retentionDirectory, { recursive: true, force: true })
 
@@ -348,6 +349,7 @@ fs.rmSync(multiDirectory, { recursive: true, force: true })
 // 12. Tools expose an optional account selector and resolve an account-scoped service.
 const toolDefs = service.tools()
 assert.equal(toolDefs.find(tool => tool.name === 'mail_list').parameters.properties.account.type, 'string')
+assert.equal(toolDefs.find(tool => tool.name === 'mail_compose').parameters.required.includes('subject'), true)
 const toolAccount = await service.store.createAccount('Tool account')
 const toolService = service.forAccount(toolAccount.id)
 assert.equal(toolService.store.getSettings().account.name, 'Tool account')

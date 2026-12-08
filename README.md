@@ -14,9 +14,11 @@ The runtime-independent form of the same review-gate pattern — a contract, a r
 - **Review gate** — replies to untrusted recipients wait for your approval.
 - **Visual review editor** — format replies directly; raw HTML remains available as an advanced option.
 - **Bcc recipients** — hidden recipients are editable in Review, always require approval, and never appear in message headers.
+- **New messages** — `mail_compose` starts a separate conversation with no `In-Reply-To` or `References`; it can show a source message as review-only context and always requires approval.
 - **Conversational revisions** — ask the model to make a draft more specific, shorter, warmer, or add an example, then review the result.
 - **Sent history and reuse** — click a recent sent message to inspect it, then create a fresh review draft with **Make a draft again**.
 - **Draft retention** — cap sent and rejected history in Settings; active drafts are never removed automatically.
+- **History cleanup** — archive a sent/rejected draft locally, restore archived history, or remove the local record and its attachment copy.
 - **Stable Review selection** — the selected draft is remembered per account when you switch to a session and return.
 - **Trusted recipients** — whitelist exact addresses (`test@example.com`) or domains (`example.com`, including subdomains).
 - **Add sender to Contacts** — create an exact contact profile from a review draft without changing trust or review policy.
@@ -40,7 +42,7 @@ Works with any standard IMAP4rev1 + SMTP submission server that supports LOGIN o
 Install the package through **Plugins → Add plugin** and use the package spec:
 
 ```text
-dsh-mail-plugin@1.10.1
+dsh-mail-plugin@1.11.0
 ```
 
 The equivalent agent operation is `plugin_manager` with `action: "install_bundle"` and that spec as `target`. Installation is profile-wide and survives restart.
@@ -104,6 +106,7 @@ The agent calls:
 | `mail_list` | List recent messages with UID, sender, subject, date, unread state, and a preview |
 | `mail_read` | Read one message; optionally save attachments and mark it seen |
 | `mail_reply` | Create a multipart/alternative HTML reply draft; optionally Cc/Bcc participants and attach local files |
+| `mail_compose` | Create a new thread with no threading headers; always requires review |
 | `mail_send` | Send an approved or auto-approved draft, including its attachments |
 | `mail_drafts` | Inspect draft review/send state |
 | `mail_draft_get` | Read an existing draft for a user-requested revision |
@@ -111,7 +114,7 @@ The agent calls:
 | `mail_contacts` | Look up or list saved contact profiles |
 | `mail_status` | Report account, review policy, contacts, watcher state, and pending reviews |
 
-A reply is delivered only by `mail_send`. If `mail_reply` reports `reviewRequired: true`, the draft waits in **Mail → Review**; the agent cannot approve it.
+A reply is delivered only by `mail_send`. If `mail_reply` reports `reviewRequired: true`, the draft waits in **Mail → Review**; the agent cannot approve it. `mail_compose` always starts in review; the optional `contextUid` is shown to the reviewer but is never written into the message headers.
 
 ### Review editor
 
@@ -140,6 +143,8 @@ Settings → **Draft history** controls how many sent and rejected drafts are ke
 - Only sent and rejected history is capped.
 - Removing a draft also removes its `outgoing/<draft-id>` attachment copy.
 - Retention is applied when settings are saved and whenever drafts change.
+- **Archive** hides a sent or rejected draft from the active history without deleting it. **Restore** returns it. Archived drafts are exempt from retention.
+- **Remove** permanently deletes the local draft and its `outgoing/<draft-id>` copy. It never deletes the message from the mail server or the Sent folder.
 
 ### Conversational revisions
 

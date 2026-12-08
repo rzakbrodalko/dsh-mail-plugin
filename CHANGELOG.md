@@ -2,12 +2,16 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.11.0] - 2026-12-09
 
 ### Added
 
 - **New messages** via `mail_compose`. Creates a draft with no `In-Reply-To` or `References` headers, optionally shows a source message as review-only context, and always requires user review.
 - **History actions** for sent and rejected drafts: archive locally, restore archived history, or permanently remove the local draft and its attachment copy. Archived drafts are exempt from retention until removed.
+
+### Changed
+
+- Header actions and history actions use the same visible button styling; hover states now have consistent contrast in light and dark themes.
 
 ## [1.10.1] - 2026-12-07
 

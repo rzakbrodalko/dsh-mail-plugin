@@ -61,6 +61,11 @@ window.__ModuleLoader__.load({
       'Separate addresses with commas': '用逗号分隔地址',
       'Bcc recipients are hidden from every other recipient and always require review.': '密送收件人对其他所有收件人不可见，并且始终需要审核。',
       'Bcc recipients require review': '密送收件人需要审核',
+      'New messages require review': '新邮件需要审核',
+      'New message': '新邮件',
+      'Context: {subject}': '上下文：{subject}',
+      'Context from: {from}': '上下文发件人：{from}',
+      'Context: {text}': '上下文：{text}',
       'Add sender to Contacts': '将发件人添加到联系人',
       'Adding…': '添加中…',
       'Sender added to Contacts.': '发件人已添加到联系人。',
@@ -966,6 +971,10 @@ window.__ModuleLoader__.load({
       const sourceFrom = (draft.sourceFrom ?? [])
         .map(entry => (entry.name ? `${entry.name} <${entry.address}>` : entry.address))
         .join(', ')
+      const isNew = draft.kind === 'new'
+      const contextFrom = (draft.context?.from ?? [])
+        .map(entry => (entry.name ? `${entry.name} <${entry.address}>` : entry.address))
+        .join(', ')
 
       useEffect(() => {
         if (!revising) return undefined
@@ -1281,11 +1290,17 @@ window.__ModuleLoader__.load({
               h('span', null, fill(t('To: {to}'), { to: draft.to.map(entry => entry.address).join(', ') || t('None') })),
               draft.cc?.length > 0 ? h('span', null, fill(t('Cc: {cc}'), { cc: draft.cc.map(entry => entry.address).join(', ') })) : null,
               draft.bcc?.length > 0 ? h('span', null, fill(t('Bcc: {bcc}'), { bcc: draft.bcc.map(entry => entry.address).join(', ') })) : null,
-              draft.sourceSubject ? h('span', null, fill(t('In reply to: {subject}'), { subject: draft.sourceSubject })) : null,
-              sourceFrom !== '' ? h('span', null, fill(t('From: {from}'), { from: sourceFrom })) : null,
-              h('span', null, draft.sourceUid ? fill(t('UID {uid}'), { uid: draft.sourceUid }) : t('Composed reply')),
+              isNew
+                ? h('span', null, t('New message'))
+                : draft.sourceSubject ? h('span', null, fill(t('In reply to: {subject}'), { subject: draft.sourceSubject })) : null,
+              isNew
+                ? (draft.context?.subject ? h('span', null, fill(t('Context: {subject}'), { subject: draft.context.subject })) : null)
+                : (sourceFrom !== '' ? h('span', null, fill(t('From: {from}'), { from: sourceFrom })) : null),
+              isNew
+                ? (contextFrom !== '' ? h('span', null, fill(t('Context from: {from}'), { from: contextFrom })) : null)
+                : h('span', null, draft.sourceUid ? fill(t('UID {uid}'), { uid: draft.sourceUid }) : t('Composed reply')),
             ),
-            draft.sourceFrom?.length > 0 && draft.sourceContactExact !== true
+            !isNew && draft.sourceFrom?.length > 0 && draft.sourceContactExact !== true
               ? h('button', {
                 type: 'button',
                 className: 'dsh-mail-button is-quiet dsh-mail-inline-action',
@@ -1310,9 +1325,13 @@ window.__ModuleLoader__.load({
         draft.reviewReason && draft.status === 'pending_review'
           ? h('p', { className: 'dsh-mail-reason' }, reviewReasonText(draft.reviewReason, t))
           : null,
-        draft.sourcePreview
-          ? h('p', { className: 'dsh-mail-source' }, fill(t('Original: {text}'), { text: draft.sourcePreview }))
-          : null,
+        isNew
+          ? (draft.context?.preview
+            ? h('p', { className: 'dsh-mail-source' }, fill(t('Context: {text}'), { text: draft.context.preview }))
+            : null)
+          : (draft.sourcePreview
+            ? h('p', { className: 'dsh-mail-source' }, fill(t('Original: {text}'), { text: draft.sourcePreview }))
+            : null),
         draft.sentAt
           ? h('p', { className: 'dsh-mail-source' }, fill(t('Sent: {time}'), { time: formatDate(draft.sentAt) }))
           : null,

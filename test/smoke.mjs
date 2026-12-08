@@ -348,6 +348,7 @@ fs.rmSync(multiDirectory, { recursive: true, force: true })
 // 12. Tools expose an optional account selector and resolve an account-scoped service.
 const toolDefs = service.tools()
 assert.equal(toolDefs.find(tool => tool.name === 'mail_list').parameters.properties.account.type, 'string')
+assert.equal(toolDefs.find(tool => tool.name === 'mail_compose').parameters.required.includes('subject'), true)
 const toolAccount = await service.store.createAccount('Tool account')
 const toolService = service.forAccount(toolAccount.id)
 assert.equal(toolService.store.getSettings().account.name, 'Tool account')

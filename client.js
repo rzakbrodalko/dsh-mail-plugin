@@ -675,7 +675,7 @@ window.__ModuleLoader__.load({
               : null,
             h('button', {
               type: 'button',
-              className: 'dsh-mail-button is-quiet',
+              className: 'dsh-mail-button',
               onClick: () => {
                 setError('')
                 setNotice('')
@@ -686,7 +686,7 @@ window.__ModuleLoader__.load({
             }, t('Add account')),
             h('button', {
               type: 'button',
-              className: 'dsh-mail-button is-quiet',
+              className: 'dsh-mail-button',
               onClick: () => { void openSessionForm() },
               disabled: busy,
             }, t('Account session')),
@@ -703,7 +703,7 @@ window.__ModuleLoader__.load({
               : null,
             h('button', {
               type: 'button',
-              className: 'dsh-mail-button is-quiet',
+              className: 'dsh-mail-button',
               onClick: () => { setError(''); setNotice(''); void refresh() },
               disabled: busy,
             }, t('Refresh')),

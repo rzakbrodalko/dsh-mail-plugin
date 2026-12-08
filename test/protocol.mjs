@@ -422,6 +422,18 @@ try {
   assert.doesNotMatch(newRaw, /^In-Reply-To:/m)
   assert.doesNotMatch(newRaw, /^References:/m)
 
+  // Sent history can be archived, restored, and removed locally.
+  const archived = await service.archiveDraft(bccReply.draftId)
+  assert.ok(archived.archivedAt)
+  const archivedList = await service.handleRpc('drafts/list')
+  assert.equal(archivedList.recent.some(entry => entry.id === bccReply.draftId), false)
+  assert.equal(archivedList.archivedSent.some(entry => entry.id === bccReply.draftId), true)
+  const restored = await service.restoreDraft(bccReply.draftId)
+  assert.equal(restored.archivedAt, null)
+  await service.archiveDraft(bccReply.draftId)
+  await service.removeHistoryDraft(bccReply.draftId)
+  assert.equal(service.store.getDraft(bccReply.draftId), undefined)
+
   // Account creation and switching rebind the account-scoped store.
   const accountDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-mail-accounts-protocol-'))
   const accountService = new MailService({ get: () => undefined }, {})

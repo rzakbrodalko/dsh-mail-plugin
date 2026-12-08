@@ -18,6 +18,7 @@ The runtime-independent form of the same review-gate pattern — a contract, a r
 - **Conversational revisions** — ask the model to make a draft more specific, shorter, warmer, or add an example, then review the result.
 - **Sent history and reuse** — click a recent sent message to inspect it, then create a fresh review draft with **Make a draft again**.
 - **Draft retention** — cap sent and rejected history in Settings; active drafts are never removed automatically.
+- **History cleanup** — archive a sent/rejected draft locally, restore archived history, or remove the local record and its attachment copy.
 - **Stable Review selection** — the selected draft is remembered per account when you switch to a session and return.
 - **Trusted recipients** — whitelist exact addresses (`test@example.com`) or domains (`example.com`, including subdomains).
 - **Add sender to Contacts** — create an exact contact profile from a review draft without changing trust or review policy.
@@ -142,6 +143,8 @@ Settings → **Draft history** controls how many sent and rejected drafts are ke
 - Only sent and rejected history is capped.
 - Removing a draft also removes its `outgoing/<draft-id>` attachment copy.
 - Retention is applied when settings are saved and whenever drafts change.
+- **Archive** hides a sent or rejected draft from the active history without deleting it. **Restore** returns it. Archived drafts are exempt from retention.
+- **Remove** permanently deletes the local draft and its `outgoing/<draft-id>` copy. It never deletes the message from the mail server or the Sent folder.
 
 ### Conversational revisions
 

@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 
 - **New messages** via `mail_compose`. Creates a draft with no `In-Reply-To` or `References` headers, optionally shows a source message as review-only context, and always requires user review.
+- **History actions** for sent and rejected drafts: archive locally, restore archived history, or permanently remove the local draft and its attachment copy. Archived drafts are exempt from retention until removed.
 
 ## [1.10.1] - 2026-12-07
 

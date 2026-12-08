@@ -1570,7 +1570,7 @@ window.__ModuleLoader__.load({
           (draft.status === 'sent' || draft.status === 'rejected')
             ? h('button', {
               type: 'button',
-              className: 'dsh-mail-button is-quiet',
+              className: 'dsh-mail-button',
               disabled: busy,
               onClick: () => { void (draft.archivedAt ? onRestore() : onArchive()) },
             }, draft.archivedAt ? t('Restore') : t('Archive'))
@@ -1592,7 +1592,7 @@ window.__ModuleLoader__.load({
             : null,
           h('button', {
             type: 'button',
-            className: 'dsh-mail-button is-quiet',
+            className: 'dsh-mail-button',
             onClick: () => {
               if (!dirty || confirm === 'close') onDone()
               else setConfirm('close')

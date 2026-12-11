@@ -3,14 +3,21 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { buildMessage, parseMessage } from '../lib/mime.js'
-import { MailStore, normalizeSettings } from '../lib/store.js'
-import { MailService } from '../lib/service.js'
+import { MailStore, normalizeSettings, normalizeWatcher } from '../lib/store.js'
+import { MailService, selectWatcherBatch } from '../lib/service.js'
 import { htmlToText, parseAddressList } from '../lib/util.js'
 
 // The browser bundle must register under its package name or DSH cannot load it.
 const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
 const clientSource = fs.readFileSync(new URL('../client.js', import.meta.url), 'utf8')
 assert.ok(clientSource.includes(`id: '${pkg.name}'`))
+assert.equal(normalizeWatcher({}).includeRead, true)
+assert.equal(normalizeWatcher({ includeRead: false }).includeRead, false)
+const batchUids = Array.from({ length: 25 }, (_, index) => index + 1)
+const firstBatch = selectWatcherBatch([5], batchUids, 0)
+assert.equal(firstBatch.length, 20)
+assert.equal(firstBatch[0], 5)
+assert.deepEqual(selectWatcherBatch([], batchUids, 20), [21, 22, 23, 24, 25])
 
 // Every visible string routed through t() needs a Chinese entry.
 const zhLiteral = /const ZH = (\{[\s\S]*?\n    \})\n    const EN =/.exec(clientSource)

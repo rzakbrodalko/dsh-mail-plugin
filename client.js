@@ -173,6 +173,9 @@ window.__ModuleLoader__.load({
       'Keep rejected drafts': '保留已拒绝草稿',
       '0 means keep all. Pending, approved, and failed drafts are kept until resolved; only sent and rejected history is capped when settings are saved or drafts change.': '0 表示全部保留。待审核、已批准和发送失败的草稿会保留到处理完成；只有已发送和已拒绝的历史会在保存设置或草稿变化时按上限清理。',
       'Check the inbox in the background': '在后台检查收件箱',
+      'Process read mail too': '同时处理已读邮件',
+      'When enabled, every new UID above the saved position is processed; unread messages are listed first. Disable it to process only unread mail.': '启用后，会处理保存位置之后的每个新 UID；未读邮件优先列出。关闭后只处理未读邮件。',
+      'While DSH is running, new mail wakes the session bound to this account. Unread messages are prioritized. Enabling the watcher records the current mailbox position, so only later mail is processed.': 'DSH 运行期间，新邮件会唤醒与此账户绑定的会话，并优先处理未读邮件。启用监听时会记录当前邮箱位置，因此只处理之后到达的邮件。',
       'Check interval': '检查间隔',
       'Every 30 seconds': '每 30 秒',
       'Every minute': '每分钟',
@@ -1848,6 +1851,7 @@ window.__ModuleLoader__.load({
         password: '',
         watcherEnabled: status.watcher?.enabled === true,
         watcherInterval: status.watcher?.intervalSeconds ?? 60,
+        watcherIncludeRead: status.watcher?.includeRead !== false,
       })
       const [testResult, setTestResult] = useState(null)
       const [checkResult, setCheckResult] = useState('')
@@ -1881,6 +1885,7 @@ window.__ModuleLoader__.load({
           watcher: {
             enabled: form.watcherEnabled,
             intervalSeconds: Number(form.watcherInterval),
+            includeRead: form.watcherIncludeRead,
           },
           password: form.password,
         }
@@ -2022,6 +2027,16 @@ window.__ModuleLoader__.load({
             }),
             h('span', null, t('Check the inbox in the background')),
           ),
+          h('label', { className: 'dsh-mail-check' },
+            h('input', {
+              type: 'checkbox',
+              checked: form.watcherIncludeRead,
+              onChange: event => set('watcherIncludeRead', event.target.checked),
+            }),
+            h('span', null, t('Process read mail too')),
+          ),
+          h('p', { className: 'dsh-mail-help' },
+            t('When enabled, every new UID above the saved position is processed; unread messages are listed first. Disable it to process only unread mail.')),
           h('div', { className: 'dsh-mail-grid' },
             h(Select, {
               label: t('Check interval'), value: String(form.watcherInterval),
@@ -2030,7 +2045,7 @@ window.__ModuleLoader__.load({
             }),
           ),
           h('p', { className: 'dsh-mail-help' },
-            t('While DSH is running, new unseen mail wakes the session that last used the Mail tools. Replies to trusted domains are sent automatically; drafts to other recipients wait in Review. Enabling the watcher records the current mailbox position, so only later mail is processed.')),
+            t('While DSH is running, new mail wakes the session bound to this account. Unread messages are prioritized. Enabling the watcher records the current mailbox position, so only later mail is processed.')),
           h('div', { className: 'dsh-mail-watchstate' },
             h('span', null, status.watcher?.lastCheckAt
               ? fill(t('Last check: {time}'), { time: formatDate(status.watcher.lastCheckAt) })

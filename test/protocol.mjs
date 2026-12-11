@@ -92,11 +92,12 @@ function startImap() {
           socket.write('* STATUS INBOX (MESSAGES 2 UIDNEXT 13)\r\n')
           socket.write(`${tag} OK status done\r\n`)
         } else if (command.startsWith('UID SEARCH')) {
-          socket.write('* SEARCH 12 11\r\n')
+          socket.write(command.includes('UNSEEN') ? '* SEARCH 12\r\n' : '* SEARCH 12 11\r\n')
           socket.write(`${tag} OK search done\r\n`)
         } else if (command.startsWith('UID FETCH 12,11')) {
           for (const uid of [12, 11]) {
-            socket.write(`* ${uid} FETCH (UID ${uid} FLAGS () INTERNALDATE "12-Nov-2026 09:30:00 +0000" BODY[]<0> {${Buffer.byteLength(SAMPLE)}}\r\n`)
+            const flags = uid === 11 ? '\\Seen' : ''
+            socket.write(`* ${uid} FETCH (UID ${uid} FLAGS (${flags}) INTERNALDATE "12-Nov-2026 09:30:00 +0000" BODY[]<0> {${Buffer.byteLength(SAMPLE)}}\r\n`)
             socket.write(SAMPLE)
             socket.write(')\r\n')
           }
@@ -267,6 +268,18 @@ try {
   assert.match(notified[0].content[0].text, /UIDs: 12/)
   assert.equal(store.getWatcher().lastUid, 12)
   assert.equal(store.getWatcher().targetSessionId, 'session-1')
+  await store.saveWatcher({ enabled: false })
+
+  await store.saveWatcher({ enabled: true, lastUid: 10, includeRead: true })
+  const priority = await watcher.pollMailbox()
+  assert.equal(priority.new, 2)
+  assert.deepEqual(priority.uids, [12, 11])
+  assert.match(notified.at(-1).content[0].text, /Unread UIDs: 12/)
+  assert.match(notified.at(-1).content[0].text, /Other new UIDs: 11/)
+  await store.saveWatcher({ enabled: true, lastUid: 10, includeRead: false })
+  const unreadOnly = await watcher.pollMailbox()
+  assert.equal(unreadOnly.new, 1)
+  assert.deepEqual(unreadOnly.uids, [12])
   await store.saveWatcher({ enabled: false })
 
   await service.saveContact({

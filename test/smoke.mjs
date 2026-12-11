@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { buildMessage, parseMessage } from '../lib/mime.js'
-import { MailStore, normalizeSettings } from '../lib/store.js'
+import { MailStore, normalizeSettings, normalizeWatcher } from '../lib/store.js'
 import { MailService } from '../lib/service.js'
 import { htmlToText, parseAddressList } from '../lib/util.js'
 
@@ -11,6 +11,8 @@ import { htmlToText, parseAddressList } from '../lib/util.js'
 const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
 const clientSource = fs.readFileSync(new URL('../client.js', import.meta.url), 'utf8')
 assert.ok(clientSource.includes(`id: '${pkg.name}'`))
+assert.equal(normalizeWatcher({}).includeRead, true)
+assert.equal(normalizeWatcher({ includeRead: false }).includeRead, false)
 
 // Every visible string routed through t() needs a Chinese entry.
 const zhLiteral = /const ZH = (\{[\s\S]*?\n    \})\n    const EN =/.exec(clientSource)

@@ -24,7 +24,7 @@ The runtime-independent form of the same review-gate pattern — a contract, a r
 - **Add sender to Contacts** — create an exact contact profile from a review draft without changing trust or review policy.
 - **Incoming attachments** — save decoded attachments to a bounded local folder with safe names, then inspect them with normal DSH tools.
 - **Outgoing attachments** — attach local files to a review draft; files are copied into plugin storage and sent as `multipart/mixed`.
-- **Background watcher** — polls every enabled account and wakes the session bound to that account; replies to trusted recipients can be sent automatically.
+- **Background watcher** — polls every enabled account and wakes the session bound to that account; all new mail is processed, with unread messages first. Replies to trusted recipients can be sent automatically.
 - **No runtime dependencies** — small IMAP/SMTP/MIME implementation on Node built-ins.
 
 Works with any standard IMAP4rev1 + SMTP submission server that supports LOGIN or SASL PLAIN over TLS/STARTTLS. Provider-specific OAuth flows are not implemented; use an app password where required.
@@ -249,13 +249,13 @@ The stored copies are retained for audit after sending; clean `$DSH_HOME/mail-pl
 
 When enabled, the watcher polls the inbox (30–300 seconds, default 60) while DSH is running:
 
-1. New unseen messages above the saved UID position are detected.
-2. The session bound to that account is woken with a prompt listing those UIDs.
+1. Every new UID above the saved position is detected, including messages already read in another mail client.
+2. Unread UIDs are listed first; other new UIDs follow. The session bound to that account is woken with both lists.
 3. The agent reads them, drafts replies, and sends only when the review policy allows it.
-4. Messages from the mailbox itself and messages declaring `Auto-Submitted` are skipped to reduce reply loops.
+4. Messages from the mailbox itself, messages declaring `Auto-Submitted`, and already-answered read messages are skipped to reduce reply loops.
 5. The position advances after queueing, so one message is not processed twice.
 
-Enabling the watcher records the current mailbox position, so existing messages are not processed. **Check now** runs one pass immediately. The watcher is polling, not IMAP IDLE, and needs the account's bound session. If that session cannot be resumed, the plugin reports a status error instead of sending mail to an unrelated session.
+The **Process read mail too** setting controls this behavior. It is enabled by default; turn it off to process only unread messages. Enabling the watcher records the current mailbox position, so existing messages are not processed. **Check now** runs one pass immediately. The watcher is polling, not IMAP IDLE, and needs the account's bound session. If that session cannot be resumed, the plugin reports a status error instead of sending mail to an unrelated session.
 
 ## Security
 
@@ -282,7 +282,7 @@ For the full threat model, reporting process, and hardening checklist, see [SECU
 - Auto-send is enabled only for recipients covered by the trusted list. Everything else waits for review.
 - A domain entry trusts **every** address at that domain. Prefer exact addresses for private accounts.
 - A compromised trusted mailbox can trigger unreviewed replies. The plugin cannot distinguish the real sender from someone using that account.
-- The watcher skips messages from your own address and `Auto-Submitted` autoresponders, but no loop guard is perfect. Monitor the mailbox after enabling automation.
+- The watcher skips messages from your own address, `Auto-Submitted` autoresponders, and read messages with `\Answered`, but no loop guard is perfect. Monitor the mailbox after enabling automation.
 
 ### Prompt injection and model behaviour
 
@@ -329,7 +329,7 @@ The plugin talks only to the IMAP and SMTP servers you configure. It contains no
 - Plain-text extraction is heuristic; complex HTML may lose formatting.
 - Sent-folder append is best effort; a failure produces a warning but does not undo a successful send.
 - No self-signed TLS option.
-- A watcher pass advances past a UID once it queues the session; a later model failure is not retried automatically. The unread message remains for manual handling.
+- A watcher pass advances past a UID once it queues the session; a later model failure is not retried automatically. The message remains for manual handling.
 
 ## Troubleshooting
 

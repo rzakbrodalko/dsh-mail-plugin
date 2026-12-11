@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **Watcher read-mail handling**: every UID above the saved position is considered, with unread messages listed first. The new **Process read mail too** setting (enabled by default) can restore the previous unread-only behavior. Read messages with `\Answered` are skipped, and the watcher no longer applies a seven-day search window.
+
 ## [1.11.0] - 2026-12-09
 
 ### Added

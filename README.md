@@ -255,7 +255,7 @@ When enabled, the watcher polls the inbox (30–300 seconds, default 60) while D
 4. Messages from the mailbox itself, messages declaring `Auto-Submitted`, and already-answered read messages are skipped to reduce reply loops.
 5. The position advances after queueing, so one message is not processed twice.
 
-The **Process read mail too** setting controls this behavior. It is enabled by default; turn it off to process only unread messages. Enabling the watcher records the current mailbox position, so existing messages are not processed. **Check now** runs one pass immediately. The watcher is polling, not IMAP IDLE, and needs the account's bound session. If that session cannot be resumed, the plugin reports a status error instead of sending mail to an unrelated session.
+Each pass handles at most 20 new UIDs. A backlog is processed in further passes instead of one expensive notification. The **Process read mail too** setting controls this behavior. It is enabled by default; turn it off to process only unread messages. Enabling the watcher records the current mailbox position, so existing messages are not processed. **Check now** runs one pass immediately. The watcher is polling, not IMAP IDLE, and needs the account's bound session. If that session cannot be resumed, the plugin reports a status error instead of sending mail to an unrelated session.
 
 ## Security
 

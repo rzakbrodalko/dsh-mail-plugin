@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- A draft with attachments that was auto-approved by the attachment policy can now be sent by `mail_send`. The old send-time guard incorrectly required `approval: "user"` even when `mail_reply` had already returned `reviewRequired: false`.
+
 ## [1.13.0] - 2026-12-12
 
 ### Added

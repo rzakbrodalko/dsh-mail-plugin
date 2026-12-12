@@ -133,6 +133,7 @@ window.__ModuleLoader__.load({
       'The draft was revised at the user’s request': '草稿已按你的请求修改，请审核。',
       'Sending…': '发送中…',
       'Sending… Large attachments can take a while. Keep this panel open.': '正在发送… 大附件可能需要一些时间，请保持此面板打开。',
+      'Sending… keep this panel open': '正在发送… 请保持此面板打开',
       'Approve & send': '批准并发送',
       'Send now': '立即发送',
       'Save changes': '保存更改',
@@ -1394,11 +1395,12 @@ window.__ModuleLoader__.load({
               }, contactBusy ? t('Adding…') : t('Add sender to Contacts'))
               : null,
           ),
-          h('span', { className: `dsh-mail-pill is-${statusTone(draft.status)}` },
-            draft.status === 'pending_review' ? t('Awaiting review')
-              : draft.status === 'sent' ? t('Sent')
-                : draft.status === 'failed' ? t('Send failed')
-                  : draft.status === 'approved' ? t('Approved') : draft.status),
+          h('span', { className: `dsh-mail-pill is-${sending ? 'warn' : statusTone(draft.status)}` },
+            sending ? t('Sending…')
+              : draft.status === 'pending_review' ? t('Awaiting review')
+                : draft.status === 'sent' ? t('Sent')
+                  : draft.status === 'failed' ? t('Send failed')
+                    : draft.status === 'approved' ? t('Approved') : draft.status),
         ),
         draft.reviewReason && draft.status === 'pending_review'
           ? h('p', { className: 'dsh-mail-reason' }, reviewReasonText(draft.reviewReason, t))
@@ -1579,6 +1581,10 @@ window.__ModuleLoader__.load({
               type: 'button', className: 'dsh-mail-button is-primary', disabled: busy || revisionBusy,
               onClick: () => { void sendCurrent(onRetry) },
             }, busy ? t('Sending…') : t('Send now'))
+            : null,
+          sending
+            ? h('span', { className: 'dsh-mail-sending-inline', role: 'status', 'aria-live': 'polite' },
+              t('Sending… keep this panel open'))
             : null,
           editable
             ? h('button', {
@@ -2215,6 +2221,7 @@ window.__ModuleLoader__.load({
 .dsh-mail-inline-action{margin-top:8px;height:28px;font-size:12px}
 .dsh-mail-reason{font-size:12px;color:var(--dsw-alias-state-warn-primary);margin:6px 0 0}
 .dsh-mail-sending{font-size:12px;color:var(--dsw-alias-label-secondary);margin:8px 0 0;padding:8px 10px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-layer-1)}
+.dsh-mail-sending-inline{font-size:12px;color:var(--dsw-alias-label-secondary);white-space:nowrap}
 .dsh-mail-source{margin:6px 0 0;font-size:12px;color:var(--dsw-alias-label-secondary);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .dsh-mail-attachments{margin-top:10px;padding:10px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-1)}
 .dsh-mail-attachments ul{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}

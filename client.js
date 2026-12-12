@@ -132,6 +132,7 @@ window.__ModuleLoader__.load({
       'This draft includes attachments and must be reviewed.': '此草稿包含附件，必须审核。',
       'The draft was revised at the user’s request': '草稿已按你的请求修改，请审核。',
       'Sending…': '发送中…',
+      'Sending… Large attachments can take a while. Keep this panel open.': '正在发送… 大附件可能需要一些时间，请保持此面板打开。',
       'Approve & send': '批准并发送',
       'Send now': '立即发送',
       'Save changes': '保存更改',
@@ -1007,6 +1008,7 @@ window.__ModuleLoader__.load({
       const [html, setHtml] = useState(draft.html)
       const [subject, setSubject] = useState(draft.subject)
       const [contactBusy, setContactBusy] = useState(false)
+      const [sendInFlight, setSendInFlight] = useState(false)
       const initialBcc = (draft.bcc ?? []).map(entry => entry.address).join(', ')
       const [bcc, setBcc] = useState(initialBcc)
       const [confirm, setConfirm] = useState('')
@@ -1337,11 +1339,16 @@ window.__ModuleLoader__.load({
       }
 
       async function sendCurrent(action) {
-        if (dirty) {
-          const saved = await onSave({ html, subject, bcc })
-          if (!saved) return
+        setSendInFlight(true)
+        try {
+          if (dirty) {
+            const saved = await onSave({ html, subject, bcc })
+            if (!saved) return
+          }
+          await action()
+        } finally {
+          setSendInFlight(false)
         }
-        await action()
       }
       return h(React.Fragment, null,
         h('div', { className: 'dsh-mail-detail-head' },
@@ -1385,6 +1392,13 @@ window.__ModuleLoader__.load({
         ),
         draft.reviewReason && draft.status === 'pending_review'
           ? h('p', { className: 'dsh-mail-reason' }, reviewReasonText(draft.reviewReason, t))
+          : null,
+        sendInFlight
+          ? h('p', {
+            className: 'dsh-mail-sending',
+            role: 'status',
+            'aria-live': 'polite',
+          }, t('Sending… Large attachments can take a while. Keep this panel open.'))
           : null,
         isNew
           ? (draft.context?.preview
@@ -2190,6 +2204,7 @@ window.__ModuleLoader__.load({
 .dsh-mail-meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--dsw-alias-label-secondary)}
 .dsh-mail-inline-action{margin-top:8px;height:28px;font-size:12px}
 .dsh-mail-reason{font-size:12px;color:var(--dsw-alias-state-warn-primary);margin:6px 0 0}
+.dsh-mail-sending{font-size:12px;color:var(--dsw-alias-label-secondary);margin:8px 0 0;padding:8px 10px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-layer-1)}
 .dsh-mail-source{margin:6px 0 0;font-size:12px;color:var(--dsw-alias-label-secondary);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .dsh-mail-attachments{margin-top:10px;padding:10px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-1)}
 .dsh-mail-attachments ul{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}

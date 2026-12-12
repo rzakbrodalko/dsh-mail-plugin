@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.12.1] - 2026-12-12
+
+### Fixed
+
+- **Process read mail too** now persists when disabled. `MailService.saveWatcher()` forwards `includeRead` to the account store instead of dropping it and falling back to the default `true`.
+
 ## [1.12.0] - 2026-12-11
 
 ### Changed

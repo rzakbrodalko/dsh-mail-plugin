@@ -475,6 +475,29 @@ try {
   await service.removeHistoryDraft(bccReply.draftId)
   assert.equal(service.store.getDraft(bccReply.draftId), undefined)
 
+  // An auto-approved attachment may be sent without a second review gate.
+  const originalPolicy = store.getSettings()
+  await store.saveSettings({
+    ...originalPolicy,
+    review: {
+      ...originalPolicy.review,
+      mode: 'allowlist',
+      attachmentPolicy: 'trusted',
+      trustedDomains: ['partner.org'],
+    },
+  })
+  const autoAttachment = await service.createReply({
+    uid: 12,
+    html: '<p>Auto-approved attachment.</p>',
+    attachments: [attachmentPath],
+  })
+  assert.equal(autoAttachment.reviewRequired, false)
+  assert.equal(service.store.getDraft(autoAttachment.draftId).approval, 'auto')
+  const sentAutoAttachment = await service.sendDraftById(autoAttachment.draftId)
+  assert.equal(sentAutoAttachment.sent, true)
+  assert.match(smtp.captured.at(-1), /Content-Type: multipart\/mixed/)
+  await store.saveSettings(originalPolicy)
+
   // Account creation and switching rebind the account-scoped store.
   const accountDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-mail-accounts-protocol-'))
   const accountService = new MailService({ get: () => undefined }, {})

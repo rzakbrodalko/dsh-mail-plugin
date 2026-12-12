@@ -346,8 +346,7 @@ mail_reply({ uid: 18, html: "<p>提案见附件。</p>", attachments: ["C:\\desi
 无依赖、无构建步骤。
 
 ```bash
-node test/smoke.mjs
-node test/protocol.mjs
+npm test                  # MIME、设置、审核策略、模拟 IMAP/SMTP、监听、草稿和发送
 ```
 
 源码结构：

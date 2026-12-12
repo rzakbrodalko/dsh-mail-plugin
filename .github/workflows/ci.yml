@@ -23,7 +23,5 @@ jobs:
           for file in index.js client.js lib/*.js; do
             node --check "$file"
           done
-      - name: Smoke tests
-        run: node test/smoke.mjs
-      - name: Protocol tests
-        run: node test/protocol.mjs
+      - name: Smoke and protocol tests
+        run: npm test

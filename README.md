@@ -348,8 +348,7 @@ The plugin talks only to the IMAP and SMTP servers you configure. It contains no
 No dependencies and no build step.
 
 ```bash
-node test/smoke.mjs      # MIME, settings, review policy
-node test/protocol.mjs   # mock IMAP/SMTP, watcher, drafts, sending
+npm test                  # MIME, settings, review policy, mock IMAP/SMTP, watcher, drafts, sending
 ```
 
 Source layout:

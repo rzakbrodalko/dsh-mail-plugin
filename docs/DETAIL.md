@@ -7,7 +7,7 @@ Read a mailbox over IMAP and send reviewed, multipart HTML replies from a DeepSe
 ## What it does
 
 - **Read mail** — `mail_list` lists recent messages from a folder with sender, subject, date, unread state, a short preview, and UIDs. `mail_read` returns the decoded plain-text body, headers, attachment metadata or saved attachment paths, and optionally the HTML body. Set `saveAttachments` to save decoded files under `$DSH_HOME/mail-plugin/attachments` with safe names and size limits. Messages stay untouched unless `markSeen` is set.
-- **Outgoing attachments** — `mail_reply` accepts absolute paths in `attachments`; the service copies each file under `$DSH_HOME/mail-plugin/outgoing/<draft-id>`, records its hash, and forces review. `mail_send` re-verifies the copies and builds a `multipart/mixed` message.
+- **Outgoing attachments** — `mail_reply` accepts absolute paths in `attachments`; the service copies each file under `$DSH_HOME/mail-plugin/outgoing/<draft-id>`, records its hash, and applies the account attachment policy. The default policy requires review; trusted and exact-trusted policies can allow automatic sending to verified recipients. `mail_send` re-verifies the copies and builds a `multipart/mixed` message.
 - **New messages** — `mail_compose` creates a draft with no `In-Reply-To` or `References`, requires a subject and at least one recipient, and always forces review. An optional `contextUid` fetches a source message for review-only context; it never becomes a threading header.
 - **Draft replies** — `mail_reply` fetches the source message, addresses the reply to its sender (or `Reply-To`), sets `In-Reply-To`/`References` for threading, and stores an HTML body plus a generated plain-text alternative. The draft is multipart/alternative when sent.
 - **Review before sending** — a draft to an untrusted recipient waits in the **Mail → Review** panel. The user can compare it with the original message, edit in the visual editor or subject, and choose **Approve & send**, **Save changes**, or **Reject**. A draft with Bcc always waits for review; Bcc recipients are editable in the panel, hidden from other recipients, and never written to message headers. The selected draft is remembered per account and restored when the panel is reopened; background refreshes do not replace it. The HTML source is available under **Advanced: HTML source** when exact markup matters. Only user approval releases it. The sidebar icon shows a warning dot while a draft awaits review.
@@ -21,6 +21,7 @@ Read a mailbox over IMAP and send reviewed, multipart HTML replies from a DeepSe
   - *Review all, except trusted recipients* (default) — drafts whose recipients are all covered by the list are approved automatically; every other draft waits for review. Each list entry is either a **domain** (`example.com`, which also covers its subdomains) or an **exact address** (`test@example.com`, which covers only that mailbox).
   - *Always review* — every draft waits.
   - *Never review* — drafts are approved automatically.
+- **Attachment policy** — **Always require review** (default), **Allow when every recipient is trusted**, or **Allow only for exact trusted recipients**. The trusted mode accepts domains and exact addresses; the exact mode requires full addresses. Bcc and new messages always require review.
 - **Contact profiles** — in **Mail → Contacts**, describe who an address or domain is: name, relationship, language, tone, and notes. Exact addresses win over domains, and domain entries cover subdomains. A green badge marks exact addresses and a blue badge marks domains. Profiles only guide language and tone; they never change trust or review authorization. `mail_list`, `mail_read`, and `mail_reply` include the applicable profile, and `mail_contacts` can look one up.
 - **Send** — `mail_send` delivers an approved draft over SMTP and appends a copy to the configured Sent folder when the server permits it. It refuses drafts that are still awaiting review or were rejected.
 
@@ -98,7 +99,7 @@ The model can check status with `mail_drafts`, `mail_contacts`, and `mail_status
 ## Limitations
 
 - One mailbox per installation; multi-account selection is not implemented.
-- Incoming attachments can be saved and inspected; outgoing attachments are supported for review drafts, but every attachment forces review.
+- Incoming attachments can be saved and inspected; outgoing attachments are supported for review drafts, with a 10 MiB per-file and 25 MiB total limit. Attachments require review by default; the per-account attachment policy can relax that only for trusted or exact-trusted recipients. Bcc and new messages always require review.
 - Plain-text extraction is heuristic; complex HTML mail may lose formatting in the text alternative.
 - The IMAP client implements the common IMAP4rev1 subset (LOGIN/SASL PLAIN, SELECT, UID SEARCH, UID FETCH, UID STORE, APPEND). Unusual server extensions or OAuth-only providers are not supported; use an app password where the provider requires one.
 - The Sent-folder copy is best effort. A missing Sent mailbox produces a warning but does not undo a successful send.

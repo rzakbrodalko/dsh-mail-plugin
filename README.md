@@ -81,7 +81,7 @@ Starting with 1.8, mailbox data lives under `$DSH_HOME/mail-plugin/accounts/<id>
    - **Review all, except trusted recipients** — default.
    - **Always review** — every draft waits.
    - **Never review** — every draft is auto-approved. Use with care.
-   - **Attachments** — a draft with any outgoing attachment always waits for review, regardless of this setting.
+   - **Attachments without review** — **Always require review** (default), **Allow when every recipient is trusted**, or **Allow only for exact trusted recipients**. Bcc and new messages still require review.
    - **Bcc** — hidden recipients always force review and never appear in message headers.
 6. Optionally enable **Automatic replies** and choose a polling interval.
 
@@ -240,7 +240,7 @@ At draft creation the plugin:
 2. Copies it into the account directory under `outgoing/<draft-id>/` with a sanitized name and owner-only permissions.
 3. Records the SHA-256 hash, size, and MIME type.
 
-Attachments always force **review**, even for a trusted recipient or `never` review mode. The review panel lists the filenames and sizes. When the draft is approved, the server re-reads the copied files, verifies their hashes, and sends a `multipart/mixed` message with base64-encoded attachments.
+Outgoing attachments follow the **Attachments without review** policy. With the default **Always require review**, the draft waits even for a trusted recipient or `never` review mode. With **Allow when every recipient is trusted**, every To/Cc recipient must be covered by a trusted exact address or domain. With **Allow only for exact trusted recipients**, a domain entry is not enough. Bcc and new messages still require review. The review panel lists filenames and sizes; when a draft needs approval, the server re-reads the copied files, verifies their hashes, and sends a `multipart/mixed` message with base64-encoded attachments.
 
 The stored copies are retained for audit after sending; clean `$DSH_HOME/mail-plugin/accounts/<id>/outgoing/` periodically if disk use matters.
 
@@ -289,7 +289,7 @@ For the full threat model, reporting process, and hardening checklist, see [SECU
 - Email content is untrusted input. The watcher prompt tells the agent to treat it as data, but the model can still be influenced by persuasive content.
 - The model may make mistakes, misread a request, or produce an incorrect answer. Review mode is the main defence for high-value recipients.
 - The Mail plugin does not grant filesystem access. Any file or shell access the agent uses comes from the rest of the DSH session and remains subject to DSH's sandbox and approval policy.
-- Outgoing attachments are always reviewed. Verify every filename and size in the review panel; the plugin copies files but does not scan them for malware. Do not approve an attachment you did not expect.
+- Outgoing attachments are reviewed by default. If you lower the attachment policy, verify every filename and size; the plugin copies files but does not scan them for malware. Do not approve an attachment you did not expect.
 - Incoming attachments can be saved and inspected, but they may contain malware and are never executed by the plugin.
 
 ### Data at rest

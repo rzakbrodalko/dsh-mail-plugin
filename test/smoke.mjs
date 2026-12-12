@@ -18,6 +18,8 @@ const firstBatch = selectWatcherBatch([5], batchUids, 0)
 assert.equal(firstBatch.length, 20)
 assert.equal(firstBatch[0], 5)
 assert.deepEqual(selectWatcherBatch([], batchUids, 20), [21, 22, 23, 24, 25])
+assert.equal(normalizeSettings({ review: { attachmentPolicy: 'trusted' } }).review.attachmentPolicy, 'trusted')
+assert.equal(normalizeSettings({ review: { attachmentPolicy: 'invalid' } }).review.attachmentPolicy, 'always')
 
 // Every visible string routed through t() needs a Chinese entry.
 const zhLiteral = /const ZH = (\{[\s\S]*?\n    \})\n    const EN =/.exec(clientSource)

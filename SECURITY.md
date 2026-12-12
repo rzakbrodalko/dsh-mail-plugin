@@ -35,7 +35,7 @@ Trust boundaries:
 2. **Model** — email content is untrusted input. The watcher prompt tells the model to treat it as data, but prompt injection remains possible.
 3. **Sender identity** — a trusted address or domain only says what the envelope claims. It does not prove the human sender is who they claim to be.
 4. **Local filesystem** — settings and drafts live under `$DSH_HOME/mail-plugin`; the password lives in the DSH credential store. Anyone who can read the DSH home can read the drafts and outgoing attachment copies.
-5. **Attachments** — outgoing files are copied from paths the model supplies, but the plugin does not scan them for malware or enforce a directory allowlist. Review is the control; every attachment-bearing draft is forced through review.
+5. **Attachments** — outgoing files are copied from paths the model supplies, but the plugin does not scan them for malware or enforce a directory allowlist. Review is the control; attachments are reviewed by default. The account attachment policy can allow auto-send only when every recipient is trusted, or only when every recipient is an exact trusted address.
 5. **Other DSH tools** — the Mail plugin does not grant filesystem or shell access. Any such access comes from the rest of the session and is governed by DSH's sandbox and approval policy.
 
 ## Known risks and mitigations
@@ -45,7 +45,7 @@ Trust boundaries:
 - **Prompt injection** — the watcher prompt marks message content as data, but the model can still be manipulated. Do not combine automatic mail with broad filesystem or shell permissions unless you accept that risk.
 - **Credential storage** — use an app password, not the primary account password. TLS is mandatory for real use. Rotate the password if the profile or machine is compromised.
 - **Data retention** — removing the plugin does not remove its credential, settings, drafts, or watcher state. Clean them explicitly if needed.
-- **Attachments** — outgoing attachments always require review, even for trusted recipients. Verify filenames and sizes; the plugin copies files but does not scan them. A prompt-injected model could propose an unexpected file, so do not approve blindly. Incoming attachments may contain malware and are never executed by the plugin.
+- **Attachments** — outgoing attachments are reviewed by default. Lowering the attachment policy enables auto-send only for trusted recipients; verify filenames and sizes, and remember the plugin copies files but does not scan them. A prompt-injected model could propose an unexpected file, so keep the default policy unless you accept that risk. Incoming attachments may contain malware and are never executed by the plugin.
 - **Editor sanitization** — the visual editor strips scripts, iframes, event handlers, unsafe URLs, and non-HTTPS image sources before rendering draft markup. HTTPS images are loaded for preview with `referrerpolicy="no-referrer"`; the image host can still see your IP and the preview time. Raw HTML remains available under **Advanced: HTML source** for trusted, precise markup.
 
 ## Out of scope

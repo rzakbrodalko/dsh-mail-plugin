@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Attachment review policy** with three per-account modes: **Always require review** (default), **Allow when every recipient is trusted**, and **Allow only for exact trusted recipients**. Bcc and new messages always require review; trusted-domain matching is accepted only in the trusted mode.
+
 ## [1.12.1] - 2026-12-12
 
 ### Fixed

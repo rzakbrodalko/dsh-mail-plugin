@@ -122,6 +122,13 @@ window.__ModuleLoader__.load({
       'Last request: {instruction}': '上次请求：{instruction}',
       'Attachments': '附件',
       'Attachments require review': '附件需要审核',
+      'Attachment review requires trusted recipients: {recipients}': '附件审核需要受信任收件人：{recipients}',
+      'Attachment review requires exact trusted recipients: {recipients}': '附件审核需要精确受信任收件人：{recipients}',
+      'Attachments without review': '附件免审核',
+      'Always require review': '始终需要审核',
+      'Allow when every recipient is trusted': '所有收件人均受信任时允许',
+      'Allow only for exact trusted recipients': '仅允许精确受信任收件人',
+      'Bcc always requires review. New messages created with mail_compose always require review. The trusted mode accepts exact addresses and domains; the exact mode requires full addresses.': '密送始终需要审核。使用 mail_compose 创建的新邮件始终需要审核。受信任模式接受精确地址和域名；精确模式要求完整地址。',
       'This draft includes attachments and must be reviewed.': '此草稿包含附件，必须审核。',
       'The draft was revised at the user’s request': '草稿已按你的请求修改，请审核。',
       'Sending…': '发送中…',
@@ -259,6 +266,10 @@ window.__ModuleLoader__.load({
       if (Object.hasOwn(ZH, reason)) return t(reason)
       const required = /^Review is required for (.+)$/.exec(reason)
       if (required !== null) return fill(t('Review is required for {recipients}'), { recipients: required[1] })
+      const attachmentTrusted = /^Attachment review requires trusted recipients: (.+)$/.exec(reason)
+      if (attachmentTrusted !== null) return fill(t('Attachment review requires trusted recipients: {recipients}'), { recipients: attachmentTrusted[1] })
+      const attachmentExact = /^Attachment review requires exact trusted recipients: (.+)$/.exec(reason)
+      if (attachmentExact !== null) return fill(t('Attachment review requires exact trusted recipients: {recipients}'), { recipients: attachmentExact[1] })
       return reason
     }
 
@@ -1845,6 +1856,7 @@ window.__ModuleLoader__.load({
         folder: account.folder,
         sentFolder: account.sentFolder,
         mode: status.review.mode,
+        attachmentPolicy: status.review.attachmentPolicy ?? 'always',
         domains: status.review.trustedDomains.join('\n'),
         retentionSent: status.retention?.sent ?? 100,
         retentionRejected: status.retention?.rejected ?? 50,
@@ -1876,6 +1888,7 @@ window.__ModuleLoader__.load({
           },
           review: {
             mode: form.mode,
+            attachmentPolicy: form.attachmentPolicy,
             trustedDomains: form.domains.split(/[\s,;]+/).map(value => value.trim()).filter(Boolean),
           },
           retention: {
@@ -1988,7 +2001,17 @@ window.__ModuleLoader__.load({
                 ['never', t('Never review — auto-approve drafts')],
               ],
             }),
+            h(Select, {
+              label: t('Attachments without review'), value: form.attachmentPolicy, onChange: value => set('attachmentPolicy', value),
+              options: [
+                ['always', t('Always require review')],
+                ['trusted', t('Allow when every recipient is trusted')],
+                ['exact', t('Allow only for exact trusted recipients')],
+              ],
+            }),
           ),
+          h('p', { className: 'dsh-mail-help' },
+            t('Bcc always requires review. New messages created with mail_compose always require review. The trusted mode accepts exact addresses and domains; the exact mode requires full addresses.')),
           h('label', { className: 'dsh-mail-field is-wide' },
             h('span', { className: 'dsh-mail-label' }, t('Trusted recipients')),
             h('textarea', {

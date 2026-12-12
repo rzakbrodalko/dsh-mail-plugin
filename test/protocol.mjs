@@ -239,6 +239,29 @@ try {
   assert.equal(saved.review.mode, 'always')
   assert.deepEqual(saved.review.trustedDomains, ['partner.org'])
 
+  // Attachment review policy: trusted accepts domains, exact requires full addresses.
+  const policyService = new MailService({}, {})
+  const decideAttachments = (policy, addresses, mode = 'allowlist', hasBcc = false) => {
+    policyService.store = {
+      getSettings: () => ({
+        review: {
+          mode,
+          attachmentPolicy: policy,
+          trustedDomains: ['client.com', 'boss@client.com'],
+        },
+      }),
+    }
+    return policyService.reviewDecision(addresses, true, hasBcc)
+  }
+  assert.equal(decideAttachments('trusted', [{ address: 'a@client.com' }, { address: 'boss@client.com' }]).required, false)
+  const exactDenied = decideAttachments('exact', [{ address: 'a@client.com' }, { address: 'boss@client.com' }])
+  assert.equal(exactDenied.required, true)
+  assert.match(exactDenied.reason, /a@client\.com/)
+  assert.equal(decideAttachments('exact', [{ address: 'boss@client.com' }]).required, false)
+  assert.equal(decideAttachments('trusted', [{ address: 'outsider@other.com' }]).required, true)
+  assert.equal(decideAttachments('trusted', [{ address: 'boss@client.com' }], 'allowlist', true).required, true)
+  assert.equal(decideAttachments('trusted', [{ address: 'boss@client.com' }], 'always').required, true)
+
   // Watcher: a new unseen UID wakes the recorded root session exactly once.
   const notified = []
   const fakeAgent = {

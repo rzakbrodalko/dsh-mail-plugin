@@ -409,6 +409,7 @@ window.__ModuleLoader__.load({
       const [detailError, setDetailError] = useState('')
       const [detailNonce, setDetailNonce] = useState(0)
       const [busy, setBusy] = useState(false)
+      const [sending, setSending] = useState(false)
       const [error, setError] = useState('')
       const [notice, setNotice] = useState('')
       const [addingAccount, setAddingAccount] = useState(false)
@@ -916,6 +917,7 @@ window.__ModuleLoader__.load({
                     key: `${detail.id}:${detail.updatedAt}`,
                     draft: detail,
                     busy,
+                    sending,
                     call,
                     t,
                     onSenderAdded: () => run(
@@ -936,14 +938,28 @@ window.__ModuleLoader__.load({
                       }),
                       () => t('Draft saved.'),
                     ),
-                    onApprove: () => run(
-                      () => call('draft/approve', { id: detail.id }),
-                      value => `${fill(t('Sent to {to}'), { to: (value.recipients ?? []).join(', ') })}${value.warning ? ` — ${value.warning}` : ''}`,
-                    ),
-                    onRetry: () => run(
-                      () => call('draft/retry', { id: detail.id }),
-                      value => `${fill(t('Sent to {to}'), { to: (value.recipients ?? []).join(', ') })}${value.warning ? ` — ${value.warning}` : ''}`,
-                    ),
+                    onApprove: async () => {
+                      setSending(true)
+                      try {
+                        return await run(
+                          () => call('draft/approve', { id: detail.id }),
+                          value => `${fill(t('Sent to {to}'), { to: (value.recipients ?? []).join(', ') })}${value.warning ? ` — ${value.warning}` : ''}`,
+                        )
+                      } finally {
+                        setSending(false)
+                      }
+                    },
+                    onRetry: async () => {
+                      setSending(true)
+                      try {
+                        return await run(
+                          () => call('draft/retry', { id: detail.id }),
+                          value => `${fill(t('Sent to {to}'), { to: (value.recipients ?? []).join(', ') })}${value.warning ? ` — ${value.warning}` : ''}`,
+                        )
+                      } finally {
+                        setSending(false)
+                      }
+                    },
                     onReject: () => run(
                       () => call('draft/reject', { id: detail.id }),
                       () => t('Draft rejected.'),
@@ -1004,11 +1020,10 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function DraftView({ draft, busy, call, onSave, onApprove, onRetry, onReject, onReuse, onDone, onRevised, onSenderAdded, onArchive, onRestore, onRemove, t }) {
+    function DraftView({ draft, busy, sending, call, onSave, onApprove, onRetry, onReject, onReuse, onDone, onRevised, onSenderAdded, onArchive, onRestore, onRemove, t }) {
       const [html, setHtml] = useState(draft.html)
       const [subject, setSubject] = useState(draft.subject)
       const [contactBusy, setContactBusy] = useState(false)
-      const [sendInFlight, setSendInFlight] = useState(false)
       const initialBcc = (draft.bcc ?? []).map(entry => entry.address).join(', ')
       const [bcc, setBcc] = useState(initialBcc)
       const [confirm, setConfirm] = useState('')
@@ -1339,16 +1354,11 @@ window.__ModuleLoader__.load({
       }
 
       async function sendCurrent(action) {
-        setSendInFlight(true)
-        try {
-          if (dirty) {
-            const saved = await onSave({ html, subject, bcc })
-            if (!saved) return
-          }
-          await action()
-        } finally {
-          setSendInFlight(false)
+        if (dirty) {
+          const saved = await onSave({ html, subject, bcc })
+          if (!saved) return
         }
+        await action()
       }
       return h(React.Fragment, null,
         h('div', { className: 'dsh-mail-detail-head' },
@@ -1393,7 +1403,7 @@ window.__ModuleLoader__.load({
         draft.reviewReason && draft.status === 'pending_review'
           ? h('p', { className: 'dsh-mail-reason' }, reviewReasonText(draft.reviewReason, t))
           : null,
-        sendInFlight
+        sending
           ? h('p', {
             className: 'dsh-mail-sending',
             role: 'status',

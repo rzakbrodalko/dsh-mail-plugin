@@ -21,6 +21,19 @@ assert.deepEqual(selectWatcherBatch([], batchUids, 20), [21, 22, 23, 24, 25])
 assert.equal(normalizeSettings({ review: { attachmentPolicy: 'trusted' } }).review.attachmentPolicy, 'trusted')
 assert.equal(normalizeSettings({ review: { attachmentPolicy: 'invalid' } }).review.attachmentPolicy, 'always')
 
+// Enabling the watcher must not make Settings wait for an IMAP round-trip.
+const latencyService = new MailService({}, {})
+latencyService.store = { saveWatcher: async patch => patch }
+latencyService.configureWatcher = () => {}
+let backgroundTickStarted = false
+latencyService.watchTick = () => {
+  backgroundTickStarted = true
+  return Promise.reject(new Error('background tick failure must not reject settings save'))
+}
+const latencyResult = await latencyService.saveWatcher({ enabled: true, intervalSeconds: 60, includeRead: true })
+assert.equal(latencyResult.scheduled, true)
+assert.equal(backgroundTickStarted, true)
+
 // Release documentation must track the package version and ship the same files.
 const readme = fs.readFileSync(new URL('../README.md', import.meta.url), 'utf8')
 const readmeZh = fs.readFileSync(new URL('../README.zh.md', import.meta.url), 'utf8')

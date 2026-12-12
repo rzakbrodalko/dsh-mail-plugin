@@ -32,6 +32,11 @@
   "publishConfig": {
     "access": "public"
   },
+  "scripts": {
+    "test": "node test/smoke.mjs && node test/protocol.mjs",
+    "test:smoke": "node test/smoke.mjs",
+    "test:protocol": "node test/protocol.mjs"
+  },
   "type": "module",
   "exports": {
     ".": "./index.js",

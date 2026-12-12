@@ -517,6 +517,30 @@ try {
   await service.rejectDraft(pendingAttachment.draftId)
   await store.saveSettings(originalPolicy)
 
+  // Settings round-trip: every browser field must survive service save and status read.
+  const originalWatcher = store.getWatcher()
+  const savedSettings = await service.handleRpc('settings/save', {
+    account: originalPolicy.account,
+    review: {
+      mode: 'allowlist',
+      attachmentPolicy: 'exact',
+      trustedDomains: ['partner.org'],
+    },
+    retention: { sent: 7, rejected: 3 },
+    watcher: { enabled: false, intervalSeconds: 120, includeRead: false },
+    password: '',
+  })
+  assert.equal(savedSettings.review.attachmentPolicy, 'exact')
+  assert.deepEqual(savedSettings.retention, { sent: 7, rejected: 3 })
+  assert.equal(savedSettings.watcher.includeRead, false)
+  const diskSettings = JSON.parse(fs.readFileSync(path.join(store.directory, 'settings.json'), 'utf8'))
+  assert.equal(diskSettings.review.attachmentPolicy, 'exact')
+  assert.deepEqual(diskSettings.retention, { sent: 7, rejected: 3 })
+  const diskWatcher = JSON.parse(fs.readFileSync(path.join(store.directory, 'watcher.json'), 'utf8'))
+  assert.equal(diskWatcher.includeRead, false)
+  await store.saveSettings(originalPolicy)
+  await store.saveWatcher(originalWatcher)
+
   // Account creation and switching rebind the account-scoped store.
   const accountDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-mail-accounts-protocol-'))
   const accountService = new MailService({ get: () => undefined }, {})

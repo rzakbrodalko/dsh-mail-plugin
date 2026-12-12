@@ -21,6 +21,19 @@ assert.deepEqual(selectWatcherBatch([], batchUids, 20), [21, 22, 23, 24, 25])
 assert.equal(normalizeSettings({ review: { attachmentPolicy: 'trusted' } }).review.attachmentPolicy, 'trusted')
 assert.equal(normalizeSettings({ review: { attachmentPolicy: 'invalid' } }).review.attachmentPolicy, 'always')
 
+// Release documentation must track the package version and ship the same files.
+const readme = fs.readFileSync(new URL('../README.md', import.meta.url), 'utf8')
+const readmeZh = fs.readFileSync(new URL('../README.zh.md', import.meta.url), 'utf8')
+const changelog = fs.readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8')
+const publishing = fs.readFileSync(new URL('../PUBLISHING.md', import.meta.url), 'utf8')
+for (const document of [readme, readmeZh, publishing]) {
+  assert.ok(document.includes(`dsh-mail-plugin@${pkg.version}`), `install version missing for ${pkg.version}`)
+}
+assert.ok(changelog.includes(`## [${pkg.version}]`), `changelog missing ${pkg.version}`)
+for (const file of ['README.md', 'README.zh.md', 'LICENSE', 'CHANGELOG.md', 'SECURITY.md', 'SECURITY.zh.md', 'docs', 'locale/*.json']) {
+  assert.ok(pkg.files.includes(file), `package files missing ${file}`)
+}
+
 // Every visible string routed through t() needs a Chinese entry.
 const zhLiteral = /const ZH = (\{[\s\S]*?\n    \})\n    const EN =/.exec(clientSource)
 assert.ok(zhLiteral, 'ZH dictionary not found')

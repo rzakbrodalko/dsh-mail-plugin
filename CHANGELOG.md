@@ -7,7 +7,6 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Fixed
 
 - Saving settings no longer waits for the watcher's immediate IMAP poll. Enabling the watcher still starts a background check, and **Check now** remains explicitly awaited.
-- The Review panel now shows an explicit **Sending…** notice while SMTP submission is in flight, so slow uploads with attachments do not look like a frozen interface.
 
 ## [1.13.1] - 2026-12-12
 

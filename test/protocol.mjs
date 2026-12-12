@@ -282,6 +282,11 @@ try {
   assert.deepEqual(unreadOnly.uids, [12])
   await store.saveWatcher({ enabled: false })
 
+  await watcher.saveWatcher({ enabled: false, intervalSeconds: 60, includeRead: false })
+  assert.equal(store.getWatcher().includeRead, false)
+  await watcher.saveWatcher({ enabled: false, intervalSeconds: 60, includeRead: true })
+  assert.equal(store.getWatcher().includeRead, true)
+
   await service.saveContact({
     match: 'partner.org',
     name: 'Partner Org',

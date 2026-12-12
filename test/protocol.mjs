@@ -475,6 +475,48 @@ try {
   await service.removeHistoryDraft(bccReply.draftId)
   assert.equal(service.store.getDraft(bccReply.draftId), undefined)
 
+  // An auto-approved attachment may be sent without a second review gate.
+  const originalPolicy = store.getSettings()
+  await store.saveSettings({
+    ...originalPolicy,
+    review: {
+      ...originalPolicy.review,
+      mode: 'allowlist',
+      attachmentPolicy: 'trusted',
+      trustedDomains: ['partner.org'],
+    },
+  })
+  const autoAttachment = await service.createReply({
+    uid: 12,
+    html: '<p>Auto-approved attachment.</p>',
+    attachments: [attachmentPath],
+  })
+  assert.equal(autoAttachment.reviewRequired, false)
+  assert.equal(service.store.getDraft(autoAttachment.draftId).approval, 'auto')
+  const sendTool = service.tools().find(tool => tool.name === 'mail_send')
+  const toolSent = await sendTool.execute(
+    { draftId: autoAttachment.draftId },
+    { agent: undefined, signal: new AbortController().signal },
+  )
+  assert.equal(toolSent.sent, true)
+  assert.match(smtp.captured.at(-1), /Content-Type: multipart\/mixed/)
+  const pendingAttachment = await service.createReply({
+    uid: 12,
+    to: ['outsider@other.org'],
+    html: '<p>Untrusted attachment.</p>',
+    attachments: [attachmentPath],
+  })
+  assert.equal(pendingAttachment.reviewRequired, true)
+  await assert.rejects(
+    () => sendTool.execute(
+      { draftId: pendingAttachment.draftId },
+      { agent: undefined, signal: new AbortController().signal },
+    ),
+    /needs the user’s review/,
+  )
+  await service.rejectDraft(pendingAttachment.draftId)
+  await store.saveSettings(originalPolicy)
+
   // Account creation and switching rebind the account-scoped store.
   const accountDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-mail-accounts-protocol-'))
   const accountService = new MailService({ get: () => undefined }, {})

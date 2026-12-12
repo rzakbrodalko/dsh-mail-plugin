@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.13.2] - 2026-12-12
+
+### Fixed
+
+- Saving settings no longer waits for the watcher's immediate IMAP poll. Enabling the watcher still starts a background check, and **Check now** remains explicitly awaited.
+
 ## [1.13.1] - 2026-12-12
 
 ### Fixed

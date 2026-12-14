@@ -2,7 +2,9 @@
 
 English | [中文](README.zh.md)
 
-Email for **DeepSeek Harness (DSH)**: read one or more mailboxes over IMAP, watch them for new messages, and send reviewed multipart HTML replies from account-bound agent sessions.
+**Agent-assisted mail for DeepSeek Harness (DSH) with a human review gate.**
+
+Read one or more mailboxes over IMAP, watch them for new messages, and prepare multipart HTML replies from account-bound agent sessions. The model can read and draft; approving a pending message is a user action in the Mail panel.
 
 A community plugin for DSH. It is not an official DeepSeek project.
 
@@ -12,10 +14,30 @@ This project authorizes [DSH Plugin](https://dsh-plugin.org/) to list this repos
 
 The runtime-independent form of the same review-gate pattern — a contract, a reference implementation and its test suites — lives in [review-gated-email](https://github.com/rzakbrodalko/review-gated-email).
 
+## The review gate
+
+The agent can read mail and create drafts, but **no Mail tool can approve a pending draft**. A pending draft is released only by **Approve & send** in **Mail → Review**. Drafts that policy auto-approves can be sent with `mail_send`.
+
+| Situation | Default behavior | Can policy skip review? |
+|---|---|---|
+| Reply to a trusted recipient | Auto-approved in the default allowlist mode | Yes, but `Always review` overrides it |
+| Reply to an untrusted recipient | Review | Yes, under `Never review` |
+| Bcc | **Review** | No |
+| New message (`mail_compose`) | **Review** | No |
+| Outgoing attachment | **Review** | Only through the trusted or exact attachment policy; Bcc and new-message rules still apply |
+
+This is a human checkpoint, not a claim that the message is safe:
+
+- it is not a spam filter or a replacement for MFA/passkeys;
+- it does not protect against a compromised mailbox or host;
+- it does not make prompt-injected content trustworthy;
+- it does not check S/MIME or PGP signatures.
+
+## What it does
+
 - **Multiple mail accounts** — each mailbox has independent settings, contacts, drafts, watcher state, attachments, and an optional bound DSH session. The header account selector switches the active context.
 - **Sidebar panel** — `Mail` in the left sidebar, with Review, Contacts, and Settings tabs.
-- **Agent tools** — list/read mail, draft HTML replies, send approved drafts; an optional `account` argument targets a specific mailbox.
-- **Review gate** — replies to untrusted recipients wait for your approval.
+- **Agent tools** — list/read mail, draft HTML replies, and send approved or policy-auto-approved drafts; an optional `account` argument targets a specific mailbox.
 - **Visual review editor** — format replies directly; raw HTML remains available as an advanced option.
 - **Bcc recipients** — hidden recipients are editable in Review, always require approval, and never appear in message headers.
 - **New messages** — `mail_compose` starts a separate conversation with no `In-Reply-To` or `References`; it can show a source message as review-only context and always requires approval.

@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.13.3] - 2026-12-14
+
+### Fixed
+
+- **DSH 0.3 compatibility**: the review panel route now uses WebServer authentication (`auth: 'required'`) instead of the removed `connection.requestRejection()` call. This fixes `Mail request failed (400)` and the stuck “Loading mailbox…” state after upgrading DSH.
+- The declared DSH compatibility range now includes `^0.3.0-rc.2`.
+
 ## [1.13.2] - 2026-12-12
 
 ### Fixed

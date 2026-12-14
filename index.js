@@ -46,17 +46,12 @@ export async function apply(ctx, config) {
     return () => service.stopWatcher()
   }, 'dsh-mail: watcher')
 
-  ctx.inject(['connection', 'webServer'], webCtx => {
+  ctx.inject(['webServer'], webCtx => {
     webCtx.effect(() => webCtx.webServer.register({
       kind: 'prefix',
       path: ROUTE,
+      auth: 'required',
       handler: (request, response) => {
-        const rejection = webCtx.connection.requestRejection(request)
-        if (rejection !== undefined) {
-          response.writeHead(rejection)
-          response.end(rejection === 401 ? 'unauthorized' : 'forbidden')
-          return
-        }
         if (request.method !== 'POST') {
           response.writeHead(405)
           response.end()

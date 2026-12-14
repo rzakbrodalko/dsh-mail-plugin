@@ -6,6 +6,10 @@ Email for **DeepSeek Harness (DSH)**: read one or more mailboxes over IMAP, watc
 
 A community plugin for DSH. It is not an official DeepSeek project.
 
+This project authorizes [DSH Plugin](https://dsh-plugin.org/) to list this repository and display its plugin information.
+
+**Marketplace category:** Integrations & Connections — Messaging.
+
 The runtime-independent form of the same review-gate pattern — a contract, a reference implementation and its test suites — lives in [review-gated-email](https://github.com/rzakbrodalko/review-gated-email).
 
 - **Multiple mail accounts** — each mailbox has independent settings, contacts, drafts, watcher state, attachments, and an optional bound DSH session. The header account selector switches the active context.
@@ -46,6 +50,16 @@ dsh-mail-plugin@1.13.3
 ```
 
 The equivalent agent operation is `plugin_manager` with `action: "install_bundle"` and that spec as `target`. Installation is profile-wide and survives restart.
+
+### From the DSH CLI
+
+Install from npm with one command:
+
+```bash
+dsh plugin --profile web add dsh-mail-plugin
+```
+
+The package is also available as `dsh-mail-plugin@1.13.3` when an exact version is required. In Desktop, use **Plugins → Add plugin**; the same package is published to npm.
 
 ### From GitHub
 

@@ -6,6 +6,10 @@
 
 这是一个社区插件，不是 DeepSeek 官方项目。
 
+本项目授权 [DSH Plugin](https://dsh-plugin.org/) 收录本仓库并展示其插件信息。
+
+**市场分类：** Integrations & Connections — Messaging（集成与连接 — 消息）。
+
 - **多邮箱账户**：每个邮箱拥有独立设置、联系人、草稿、监听状态、附件和可选的绑定 DSH 会话；顶部账户选择器切换当前上下文。
 - **侧边栏面板**：左侧 **邮件** 入口，包含“审核”“联系人”和“设置”三个标签页。
 - **Agent 工具**：列出/读取邮件、起草 HTML 回复、发送已批准的草稿；可选 `account` 参数指定邮箱。
@@ -44,6 +48,16 @@ dsh-mail-plugin@1.13.3
 ```
 
 也可以让 Agent 使用 `plugin_manager`，`action: "install_bundle"`，`target` 填写上面的包名。安装对当前 profile 生效，重启后保留。
+
+### 从 DSH CLI 安装
+
+使用一条命令从 npm 安装：
+
+```bash
+dsh plugin --profile web add dsh-mail-plugin
+```
+
+需要精确版本时也可以使用 `dsh-mail-plugin@1.13.3`。在 Desktop 中使用 **插件 → 添加插件**；同一个包已发布到 npm。
 
 ### 从 GitHub 安装
 

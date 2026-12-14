@@ -31,7 +31,7 @@ Works with any standard IMAP4rev1 + SMTP submission server that supports LOGIN o
 
 ## Requirements
 
-- DeepSeek Harness `>=0.2.2-rc.2 <0.3.0` with the Web UI (the sidebar panel and review route need the Web carrier).
+- DeepSeek Harness `>=0.2.2-rc.2 <0.3.0` or `^0.3.0-rc.2`, with the Web UI (the sidebar panel and review route need the Web carrier).
 - One or more IMAP accounts and matching SMTP submission accounts, usually the same mailbox per account.
 - A provider that allows IMAP/SMTP access. Gmail requires an app password; Microsoft accounts that require OAuth are not supported.
 

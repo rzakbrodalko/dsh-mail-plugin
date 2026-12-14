@@ -27,7 +27,7 @@
     "邮件自动化"
   ],
   "engines": {
-    "dsh": ">=0.2.2-rc.2 <0.3.0"
+    "dsh": ">=0.2.2-rc.2 <0.3.0 || ^0.3.0-rc.2"
   },
   "publishConfig": {
     "access": "public"

@@ -29,7 +29,7 @@
 
 ## 环境要求
 
-- DeepSeek Harness `>=0.2.2-rc.2 <0.3.0`，并使用 Web UI（侧边栏面板和审核接口依赖 Web carrier）。
+- DeepSeek Harness `>=0.2.2-rc.2 <0.3.0` 或 `^0.3.0-rc.2`，并使用 Web UI（侧边栏面板和审核接口依赖 Web carrier）。
 - 一个或多个支持 IMAP 和 SMTP 提交的邮箱账户（通常每个账户使用同一邮箱）。
 - Gmail 需要应用专用密码；要求 OAuth 的 Microsoft 账户不受支持。
 

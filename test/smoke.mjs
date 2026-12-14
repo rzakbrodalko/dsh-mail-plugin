@@ -10,7 +10,10 @@ import { htmlToText, parseAddressList } from '../lib/util.js'
 // The browser bundle must register under its package name or DSH cannot load it.
 const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
 const clientSource = fs.readFileSync(new URL('../client.js', import.meta.url), 'utf8')
+const indexSource = fs.readFileSync(new URL('../index.js', import.meta.url), 'utf8')
 assert.ok(clientSource.includes(`id: '${pkg.name}'`))
+assert.ok(indexSource.includes("auth: 'required'"), 'review route must declare required authentication')
+assert.equal(indexSource.includes('requestRejection'), false, 'requestRejection was removed in DSH 0.3')
 assert.equal(normalizeWatcher({}).includeRead, true)
 assert.equal(normalizeWatcher({ includeRead: false }).includeRead, false)
 const batchUids = Array.from({ length: 25 }, (_, index) => index + 1)

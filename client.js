@@ -1023,6 +1023,10 @@ window.__ModuleLoader__.load({
       const [threadLoading, setThreadLoading] = useState(false)
       const [threadError, setThreadError] = useState('')
       const [threadMessageLoading, setThreadMessageLoading] = useState(false)
+      useEffect(() => {
+        if (draft.kind === 'new' || draft.sourceUid === null || draft.sourceUid === undefined) return
+        void call('draft/thread', { id: draft.id }).catch(() => {})
+      }, [draft.id])
       const initialBcc = (draft.bcc ?? []).map(entry => entry.address).join(', ')
       const [bcc, setBcc] = useState(initialBcc)
       const [confirm, setConfirm] = useState('')

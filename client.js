@@ -2317,7 +2317,7 @@ window.__ModuleLoader__.load({
 .dsh-mail-thread-summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--dsw-alias-label-primary)}
 .dsh-mail-thread-note{margin:8px 0 0;font-size:12px;color:var(--dsw-alias-label-secondary)}
 .dsh-mail-thread-error{margin:8px 0 0;font-size:12px;color:var(--dsw-alias-state-error-primary)}
-.dsh-mail-thread-list{display:flex;flex-direction:column;gap:4px;margin:8px 0 0;max-height:220px;overflow:auto}
+.dsh-mail-thread-list{display:flex;flex-direction:column;gap:4px;margin:8px 0 0;height:160px;min-height:70px;max-height:60vh;overflow:auto;resize:vertical;box-sizing:border-box}
 .dsh-mail-thread-item{appearance:none;text-align:left;border:1px solid transparent;border-radius:8px;background:transparent;padding:7px 8px;cursor:pointer;display:flex;flex-direction:column;gap:3px;font:inherit;color:var(--dsw-alias-label-primary)}
 .dsh-mail-thread-item:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2);border-color:var(--dsw-alias-border-l1)}
 .dsh-mail-thread-item.is-active{background:var(--dsw-alias-bg-layer-2);border-color:var(--dsw-alias-brand-primary)}

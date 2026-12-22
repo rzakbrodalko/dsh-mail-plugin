@@ -2,6 +2,26 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.14.0] - 2026-12-22
+
+### Added
+
+- **Conversation context in Review**: expand **Conversation** on a reply draft to load thread messages by `Message-ID`, `In-Reply-To`, and `References` from the source folder and Sent, with full plain-text display on demand and no persistence of message bodies in drafts.
+- **`mail_thread` tool** returns compact thread summaries to the agent without changing review or trust rules.
+
+### Changed
+
+- Conversation loading uses smaller previews, fewer IMAP header searches, and an in-memory cache for five minutes.
+- Reply drafts prefetch their conversation after creation, and selecting a draft warms it before **Conversation** opens.
+- The message list and source-text preview have vertical resize handles.
+- The review and conversation UI uses a restrained brand accent and semantic status colors.
+- When a server does not support header search, thread resolution falls back to a bounded scan of recent headers.
+
+### Fixed
+
+- Rejected history no longer attempts to load a Conversation for a deleted or moved source message; sent drafts with a missing source show a neutral unavailable note instead of an error with Retry.
+- Selecting a thread message highlights it immediately while its body loads.
+
 ## [1.13.3] - 2026-12-14
 
 ### Fixed

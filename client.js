@@ -132,6 +132,17 @@ window.__ModuleLoader__.load({
       'This draft includes attachments and must be reviewed.': '此草稿包含附件，必须审核。',
       'The draft was revised at the user’s request': '草稿已按你的请求修改，请审核。',
       'Sending…': '发送中…',
+      'Conversation': '对话',
+      'Loading conversation…': '正在加载对话…',
+      'Could not load conversation: {error}': '无法加载对话：{error}',
+      'Original message is no longer available in the mailbox.': '原始邮件已不在邮箱中。',
+      'Showing the latest {count} messages.': '显示最近 {count} 封邮件。',
+      '(unknown sender)': '（未知发件人）',
+      'Current message': '当前邮件',
+      'Loading message…': '正在加载邮件…',
+      'No text body.': '没有纯文本正文。',
+      'Select a message to read it.': '选择一封邮件以阅读。',
+      'Open the conversation to load messages.': '展开对话以加载邮件。',
       'Approve & send': '批准并发送',
       'Send now': '立即发送',
       'Save changes': '保存更改',
@@ -344,6 +355,7 @@ window.__ModuleLoader__.load({
 
     function statusTone(status) {
       if (status === 'pending_review') return 'warn'
+      if (status === 'approved') return 'brand'
       if (status === 'sent') return 'ok'
       if (status === 'failed' || status === 'rejected') return 'error'
       return 'neutral'
@@ -1007,6 +1019,17 @@ window.__ModuleLoader__.load({
       const [html, setHtml] = useState(draft.html)
       const [subject, setSubject] = useState(draft.subject)
       const [contactBusy, setContactBusy] = useState(false)
+      const [thread, setThread] = useState(null)
+      const [threadSource, setThreadSource] = useState(null)
+      const [threadSelected, setThreadSelected] = useState(null)
+      const [threadLoading, setThreadLoading] = useState(false)
+      const [threadError, setThreadError] = useState('')
+      const [threadUnavailable, setThreadUnavailable] = useState(false)
+      const [threadMessageLoading, setThreadMessageLoading] = useState(false)
+      useEffect(() => {
+        if (draft.kind === 'new' || draft.status === 'rejected' || draft.sourceUid === null || draft.sourceUid === undefined) return
+        void call('draft/thread', { id: draft.id }).catch(() => {})
+      }, [draft.id])
       const initialBcc = (draft.bcc ?? []).map(entry => entry.address).join(', ')
       const [bcc, setBcc] = useState(initialBcc)
       const [confirm, setConfirm] = useState('')
@@ -1343,6 +1366,57 @@ window.__ModuleLoader__.load({
         }
         await action()
       }
+
+      async function loadThread(force = false) {
+        if (thread !== null && !force) return
+        setThreadLoading(true)
+        setThreadError('')
+        try {
+          const result = await call('draft/thread', { id: draft.id })
+          if (result.unavailable === true) {
+            setThreadUnavailable(true)
+            setThread(null)
+            setThreadSource(null)
+            setThreadSelected(null)
+            return
+          }
+          setThreadUnavailable(false)
+          setThread(result.thread)
+          setThreadSource(result.source)
+          setThreadSelected(result.source)
+        } catch (failure) {
+          setThreadError(failure instanceof Error ? failure.message : String(failure))
+        } finally {
+          setThreadLoading(false)
+        }
+      }
+
+      async function selectThreadMessage(message) {
+        if (message === undefined || message === null) return
+        const previous = threadSelected
+        setThreadSelected({
+          folder: message.folder,
+          uid: message.uid,
+          subject: message.subject,
+          from: message.from ?? [],
+          date: message.date,
+          text: '',
+        })
+        setThreadMessageLoading(true)
+        setThreadError('')
+        try {
+          if (threadSource !== null && threadSource.folder === message.folder && threadSource.uid === message.uid) {
+            setThreadSelected(threadSource)
+          } else {
+            setThreadSelected(await call('thread/message', { folder: message.folder, uid: message.uid }))
+          }
+        } catch (failure) {
+          setThreadSelected(previous)
+          setThreadError(failure instanceof Error ? failure.message : String(failure))
+        } finally {
+          setThreadMessageLoading(false)
+        }
+      }
       return h(React.Fragment, null,
         h('div', { className: 'dsh-mail-detail-head' },
           h('div', null,
@@ -1393,6 +1467,67 @@ window.__ModuleLoader__.load({
           : (draft.sourcePreview
             ? h('p', { className: 'dsh-mail-source' }, fill(t('Original: {text}'), { text: draft.sourcePreview }))
             : null),
+        !isNew && draft.status !== 'rejected' && draft.sourceUid !== null && draft.sourceUid !== undefined
+          ? h('details', {
+            className: 'dsh-mail-thread',
+            onToggle: event => {
+              if (event.currentTarget.open && thread === null && !threadLoading) void loadThread()
+            },
+          },
+          h('summary', { className: 'dsh-mail-thread-summary' }, t('Conversation')),
+          threadUnavailable
+            ? h('p', { className: 'dsh-mail-thread-note' }, t('Original message is no longer available in the mailbox.'))
+            : threadLoading
+              ? h('p', { className: 'dsh-mail-thread-note' }, t('Loading conversation…'))
+              : threadError !== ''
+                ? h('div', { className: 'dsh-mail-thread-error' },
+                  h('p', null, fill(t('Could not load conversation: {error}'), { error: threadError })),
+                  h('button', {
+                    type: 'button',
+                    className: 'dsh-mail-button is-quiet dsh-mail-inline-action',
+                    onClick: () => {
+                      setThreadError('')
+                      void loadThread(true)
+                    },
+                  }, t('Retry')))
+                : thread !== null
+                  ? h('div', { className: 'dsh-mail-thread-content' },
+                  thread.truncated
+                    ? h('p', { className: 'dsh-mail-thread-note' }, fill(t('Showing the latest {count} messages.'), { count: thread.messages.length }))
+                    : null,
+                  h('div', { className: 'dsh-mail-thread-list' }, thread.messages.map(message => {
+                    const from = (message.from ?? [])
+                      .map(entry => (entry.name ? `${entry.name} <${entry.address}>` : entry.address))
+                      .join(', ')
+                    const selected = threadSelected !== null
+                      && threadSelected.folder === message.folder && threadSelected.uid === message.uid
+                    return h('button', {
+                      key: `${message.folder}:${message.uid}`,
+                      type: 'button',
+                      className: selected ? 'dsh-mail-thread-item is-active' : 'dsh-mail-thread-item',
+                      onClick: () => { void selectThreadMessage(message) },
+                    },
+                    h('span', { className: 'dsh-mail-thread-item-head' },
+                      h('span', { className: 'dsh-mail-thread-sender' }, from || t('(unknown sender)')),
+                      h('span', { className: 'dsh-mail-thread-date' }, formatDate(message.date)),
+                    ),
+                    h('span', { className: 'dsh-mail-thread-subject' }, message.subject || t('(no subject)')),
+                    h('span', { className: 'dsh-mail-thread-preview' }, message.preview || ''),
+                    message.isSource ? h('span', { className: 'dsh-mail-thread-current' }, t('Current message')) : null)
+                  })),
+                  threadSelected !== null
+                    ? h('div', { className: 'dsh-mail-thread-body' },
+                      h('div', { className: 'dsh-mail-thread-body-head' },
+                        h('strong', null, (threadSelected.from ?? [])
+                          .map(entry => (entry.name ? `${entry.name} <${entry.address}>` : entry.address)).join(', ') || t('(unknown sender)')),
+                        h('span', null, formatDate(threadSelected.date)),
+                      ),
+                      threadMessageLoading
+                        ? h('p', { className: 'dsh-mail-thread-note' }, t('Loading message…'))
+                        : h('pre', { className: 'dsh-mail-thread-text' }, threadSelected.text || t('No text body.')))
+                    : h('p', { className: 'dsh-mail-thread-note' }, t('Select a message to read it.')))
+                : h('p', { className: 'dsh-mail-thread-note' }, t('Open the conversation to load messages.')))
+          : null,
         draft.sentAt
           ? h('p', { className: 'dsh-mail-source' }, fill(t('Sent: {time}'), { time: formatDate(draft.sentAt) }))
           : null,
@@ -2152,8 +2287,8 @@ window.__ModuleLoader__.load({
 .dsh-mail-badge.is-warn{color:var(--dsw-alias-state-warn-primary);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 12%,transparent)}
 .dsh-mail-tabs{display:flex;gap:2px;padding:8px clamp(20px,4vw,44px) 0;border-bottom:1px solid var(--dsw-alias-border-l1)}
 .dsh-mail-tab{appearance:none;border:0;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:13px;padding:7px 12px;border-radius:8px 8px 0 0;cursor:pointer;position:relative;bottom:-1px}
-.dsh-mail-tab:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-2)}
-.dsh-mail-tab.is-active{color:var(--dsw-alias-label-primary);font-weight:500;box-shadow:inset 0 -2px 0 var(--dsw-alias-brand-primary)}
+.dsh-mail-tab:hover{color:var(--dsw-alias-label-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 5%,var(--dsw-alias-bg-layer-2))}
+.dsh-mail-tab.is-active{color:var(--dsw-alias-label-primary);font-weight:500;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 7%,transparent);box-shadow:inset 0 -2px 0 var(--dsw-alias-brand-primary)}
 .dsh-mail-alert{margin:12px clamp(20px,4vw,44px) 0;padding:9px 12px;border-radius:8px;font-size:13px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2)}
 .dsh-mail-alert.is-error{color:var(--dsw-alias-state-error-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 35%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 8%,transparent)}
 .dsh-mail-alert.is-ok{color:var(--dsw-alias-state-success-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 30%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 8%,transparent)}
@@ -2161,15 +2296,16 @@ window.__ModuleLoader__.load({
 .dsh-mail-list{width:clamp(220px,26vw,320px);flex:none;border-right:1px solid var(--dsw-alias-border-l1);overflow:auto;padding:14px 10px 24px}
 .dsh-mail-list-head{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--dsw-alias-label-secondary);padding:4px 8px 8px}
 .dsh-mail-item{display:flex;flex-direction:column;gap:4px;width:100%;text-align:left;border:1px solid transparent;background:transparent;border-radius:10px;padding:10px;margin-bottom:4px;color:inherit;font:inherit;cursor:pointer}
-.dsh-mail-item:hover{background:var(--dsw-alias-bg-layer-2)}
-.dsh-mail-item.is-active{background:var(--dsw-alias-bg-layer-2);border-color:var(--dsw-alias-border-l2)}
+.dsh-mail-item:hover{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 4%,var(--dsw-alias-bg-layer-2))}
+.dsh-mail-item.is-active{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 7%,var(--dsw-alias-bg-layer-2));border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 38%,var(--dsw-alias-border-l2))}
 .dsh-mail-item-top{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}
 .dsh-mail-item-subject{font-weight:500;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
 .dsh-mail-item-to,.dsh-mail-item-time{font-size:12px;color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dsh-mail-pill{font-size:11px;line-height:18px;padding:0 8px;border-radius:999px;white-space:nowrap;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary)}
-.dsh-mail-pill.is-warn{color:var(--dsw-alias-state-warn-primary);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 14%,transparent)}
-.dsh-mail-pill.is-ok{color:var(--dsw-alias-state-success-primary);background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 14%,transparent)}
-.dsh-mail-pill.is-error{color:var(--dsw-alias-state-error-primary);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 14%,transparent)}
+.dsh-mail-pill{font-size:11px;line-height:18px;padding:0 8px;border-radius:999px;border:1px solid var(--dsw-alias-border-l1);white-space:nowrap;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary)}
+.dsh-mail-pill.is-brand{color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 32%,transparent)}
+.dsh-mail-pill.is-warn{color:var(--dsw-alias-state-warn-primary);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 14%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 28%,transparent)}
+.dsh-mail-pill.is-ok{color:var(--dsw-alias-state-success-primary);background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 14%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 28%,transparent)}
+.dsh-mail-pill.is-error{color:var(--dsw-alias-state-error-primary);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 14%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 28%,transparent)}
 .dsh-mail-pill.is-exact,.dsh-mail-pill.is-domain{display:inline-flex;align-items:center;gap:5px;padding:0 8px 0 7px;font-weight:600;letter-spacing:.02em;text-transform:capitalize;border:1px solid transparent;background:transparent}
 .dsh-mail-pill.is-exact::before,.dsh-mail-pill.is-domain::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;box-shadow:0 0 0 2px color-mix(in srgb,currentColor 18%,transparent);flex:none}
 .dsh-mail-pill.is-exact{color:var(--dsw-alias-state-success-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 34%,transparent)}
@@ -2180,8 +2316,8 @@ window.__ModuleLoader__.load({
 .dsh-mail-pill.is-trusted-domain{color:#3b82f6;background:color-mix(in srgb,#3b82f6 14%,transparent);border-color:color-mix(in srgb,#3b82f6 38%,transparent)}
 .dsh-mail-recent{margin-top:20px;border-top:1px solid var(--dsw-alias-border-l1);padding-top:10px}
 .dsh-mail-recent-row{display:flex;justify-content:space-between;gap:8px;padding:4px 8px;font-size:12px;color:var(--dsw-alias-label-secondary);width:100%;border:0;border-radius:6px;background:transparent;font-family:inherit;text-align:left;cursor:pointer}
-.dsh-mail-recent-row:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
-.dsh-mail-recent-row.is-active{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
+.dsh-mail-recent-row:hover{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 4%,var(--dsw-alias-bg-layer-2));color:var(--dsw-alias-label-primary)}
+.dsh-mail-recent-row.is-active{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 7%,var(--dsw-alias-bg-layer-2));color:var(--dsw-alias-label-primary);box-shadow:inset 2px 0 0 var(--dsw-alias-brand-primary)}
 .dsh-mail-recent-subject{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dsh-mail-recent-time{flex:none}
 .dsh-mail-detail{flex:1;min-width:0;overflow:auto;padding:18px clamp(18px,3vw,40px) 32px}
@@ -2191,7 +2327,26 @@ window.__ModuleLoader__.load({
 .dsh-mail-inline-action{margin-top:8px;height:28px;font-size:12px}
 .dsh-mail-reason{font-size:12px;color:var(--dsw-alias-state-warn-primary);margin:6px 0 0}
 .dsh-mail-source{margin:6px 0 0;font-size:12px;color:var(--dsw-alias-label-secondary);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.dsh-mail-attachments{margin-top:10px;padding:10px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-1)}
+.dsh-mail-thread{margin:10px 0 0;border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 20%,var(--dsw-alias-border-l1));border-radius:10px;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 2%,var(--dsw-alias-bg-layer-1));padding:8px 10px}
+.dsh-mail-thread-summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.dsh-mail-thread-note{margin:8px 0 0;font-size:12px;color:var(--dsw-alias-label-secondary)}
+.dsh-mail-thread-error{margin:8px 0 0;font-size:12px;color:var(--dsw-alias-state-error-primary)}
+.dsh-mail-thread-list{display:flex;flex-direction:column;gap:4px;margin:8px 0 0;height:160px;min-height:70px;max-height:60vh;overflow:auto;resize:vertical;box-sizing:border-box}
+.dsh-mail-thread-item{appearance:none;text-align:left;border:1px solid transparent;border-radius:8px;background:transparent;padding:7px 8px;cursor:pointer;display:flex;flex-direction:column;gap:3px;font:inherit;color:var(--dsw-alias-label-primary)}
+.dsh-mail-thread-item:hover:not(:disabled){background:color-mix(in srgb,var(--dsw-alias-brand-primary) 4%,var(--dsw-alias-bg-layer-2));border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 30%,var(--dsw-alias-border-l1))}
+.dsh-mail-thread-item.is-active{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 8%,var(--dsw-alias-bg-layer-2));border-color:var(--dsw-alias-brand-primary)}
+.dsh-mail-thread-item.is-active:hover:not(:disabled){background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,var(--dsw-alias-bg-layer-2));border-color:var(--dsw-alias-brand-primary)}
+.dsh-mail-thread-item-head{display:flex;justify-content:space-between;gap:8px;font-size:12px}
+.dsh-mail-thread-sender{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dsh-mail-thread-date{font-size:11px;color:var(--dsw-alias-label-secondary);white-space:nowrap}
+.dsh-mail-thread-subject{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dsh-mail-thread-preview{font-size:11px;color:var(--dsw-alias-label-secondary);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.dsh-mail-thread-current{font-size:10px;line-height:16px;color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 10%,transparent);border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 28%,transparent);border-radius:999px;padding:0 7px;align-self:flex-start;font-weight:600}
+.dsh-mail-thread-body{margin:10px 0 0;padding:10px;border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 18%,var(--dsw-alias-border-l1));border-radius:8px;background:var(--dsw-alias-bg-layer-1)}
+.dsh-mail-thread-body-head{display:flex;justify-content:space-between;gap:8px;font-size:12px;margin-bottom:6px;color:var(--dsw-alias-label-secondary)}
+.dsh-mail-thread-body-head strong{color:var(--dsw-alias-label-primary);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dsh-mail-thread-text{margin:0;white-space:pre-wrap;word-break:break-word;font:inherit;font-size:12px;line-height:1.45;height:220px;min-height:100px;max-height:70vh;overflow:auto;resize:vertical;box-sizing:border-box;color:var(--dsw-alias-label-primary)}
+.dsh-mail-attachments{margin-top:10px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 16%,var(--dsw-alias-border-l1));border-radius:10px;background:var(--dsw-alias-bg-layer-1)}
 .dsh-mail-attachments ul{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
 .dsh-mail-attachments li{display:flex;justify-content:space-between;gap:12px;font-size:12px}
 .dsh-mail-attachment-size{color:var(--dsw-alias-label-secondary);white-space:nowrap}

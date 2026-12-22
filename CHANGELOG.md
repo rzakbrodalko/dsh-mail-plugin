@@ -13,6 +13,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Conversation loading now uses smaller message previews and fewer IMAP header searches. Selecting a message highlights it immediately and shows a local loading state while its body is fetched.
 - Thread summaries and loaded message bodies are cached in memory for five minutes, and a reply draft prefetches its conversation in the background after it is created.
+- When a server does not support `HEADER References`/`In-Reply-To` search, thread resolution falls back to a bounded recent-header scan so the conversation does not collapse to the source message alone.
+
+### Fixed
+
+- Reply drafts prefetch their conversation when selected in Review, and thread resolution no longer depends on server-side header search support.
 
 ## [1.13.3] - 2026-12-14
 

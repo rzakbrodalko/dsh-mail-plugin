@@ -132,6 +132,16 @@ window.__ModuleLoader__.load({
       'This draft includes attachments and must be reviewed.': '此草稿包含附件，必须审核。',
       'The draft was revised at the user’s request': '草稿已按你的请求修改，请审核。',
       'Sending…': '发送中…',
+      'Conversation': '对话',
+      'Loading conversation…': '正在加载对话…',
+      'Could not load conversation: {error}': '无法加载对话：{error}',
+      'Showing the latest {count} messages.': '显示最近 {count} 封邮件。',
+      '(unknown sender)': '（未知发件人）',
+      'Current message': '当前邮件',
+      'Loading message…': '正在加载邮件…',
+      'No text body.': '没有纯文本正文。',
+      'Select a message to read it.': '选择一封邮件以阅读。',
+      'Open the conversation to load messages.': '展开对话以加载邮件。',
       'Approve & send': '批准并发送',
       'Send now': '立即发送',
       'Save changes': '保存更改',
@@ -1007,6 +1017,12 @@ window.__ModuleLoader__.load({
       const [html, setHtml] = useState(draft.html)
       const [subject, setSubject] = useState(draft.subject)
       const [contactBusy, setContactBusy] = useState(false)
+      const [thread, setThread] = useState(null)
+      const [threadSource, setThreadSource] = useState(null)
+      const [threadSelected, setThreadSelected] = useState(null)
+      const [threadLoading, setThreadLoading] = useState(false)
+      const [threadError, setThreadError] = useState('')
+      const [threadMessageLoading, setThreadMessageLoading] = useState(false)
       const initialBcc = (draft.bcc ?? []).map(entry => entry.address).join(', ')
       const [bcc, setBcc] = useState(initialBcc)
       const [confirm, setConfirm] = useState('')
@@ -1343,6 +1359,39 @@ window.__ModuleLoader__.load({
         }
         await action()
       }
+
+      async function loadThread(force = false) {
+        if (thread !== null && !force) return
+        setThreadLoading(true)
+        setThreadError('')
+        try {
+          const result = await call('draft/thread', { id: draft.id })
+          setThread(result.thread)
+          setThreadSource(result.source)
+          setThreadSelected(result.source)
+        } catch (failure) {
+          setThreadError(failure instanceof Error ? failure.message : String(failure))
+        } finally {
+          setThreadLoading(false)
+        }
+      }
+
+      async function selectThreadMessage(message) {
+        if (message === undefined || message === null) return
+        setThreadMessageLoading(true)
+        setThreadError('')
+        try {
+          if (threadSource !== null && threadSource.folder === message.folder && threadSource.uid === message.uid) {
+            setThreadSelected(threadSource)
+          } else {
+            setThreadSelected(await call('thread/message', { folder: message.folder, uid: message.uid }))
+          }
+        } catch (failure) {
+          setThreadError(failure instanceof Error ? failure.message : String(failure))
+        } finally {
+          setThreadMessageLoading(false)
+        }
+      }
       return h(React.Fragment, null,
         h('div', { className: 'dsh-mail-detail-head' },
           h('div', null,
@@ -1393,6 +1442,65 @@ window.__ModuleLoader__.load({
           : (draft.sourcePreview
             ? h('p', { className: 'dsh-mail-source' }, fill(t('Original: {text}'), { text: draft.sourcePreview }))
             : null),
+        !isNew && draft.sourceUid !== null && draft.sourceUid !== undefined
+          ? h('details', {
+            className: 'dsh-mail-thread',
+            onToggle: event => {
+              if (event.currentTarget.open && thread === null && !threadLoading) void loadThread()
+            },
+          },
+          h('summary', { className: 'dsh-mail-thread-summary' }, t('Conversation')),
+          threadLoading
+            ? h('p', { className: 'dsh-mail-thread-note' }, t('Loading conversation…'))
+            : threadError !== ''
+              ? h('div', { className: 'dsh-mail-thread-error' },
+                h('p', null, fill(t('Could not load conversation: {error}'), { error: threadError })),
+                h('button', {
+                  type: 'button',
+                  className: 'dsh-mail-button is-quiet dsh-mail-inline-action',
+                  onClick: () => {
+                    setThreadError('')
+                    void loadThread(true)
+                  },
+                }, t('Retry')))
+              : thread !== null
+                ? h('div', { className: 'dsh-mail-thread-content' },
+                  thread.truncated
+                    ? h('p', { className: 'dsh-mail-thread-note' }, fill(t('Showing the latest {count} messages.'), { count: thread.messages.length }))
+                    : null,
+                  h('div', { className: 'dsh-mail-thread-list' }, thread.messages.map(message => {
+                    const from = (message.from ?? [])
+                      .map(entry => (entry.name ? `${entry.name} <${entry.address}>` : entry.address))
+                      .join(', ')
+                    const selected = threadSelected !== null
+                      && threadSelected.folder === message.folder && threadSelected.uid === message.uid
+                    return h('button', {
+                      key: `${message.folder}:${message.uid}`,
+                      type: 'button',
+                      className: selected ? 'dsh-mail-thread-item is-active' : 'dsh-mail-thread-item',
+                      onClick: () => { void selectThreadMessage(message) },
+                    },
+                    h('span', { className: 'dsh-mail-thread-item-head' },
+                      h('span', { className: 'dsh-mail-thread-sender' }, from || t('(unknown sender)')),
+                      h('span', { className: 'dsh-mail-thread-date' }, formatDate(message.date)),
+                    ),
+                    h('span', { className: 'dsh-mail-thread-subject' }, message.subject || t('(no subject)')),
+                    h('span', { className: 'dsh-mail-thread-preview' }, message.preview || ''),
+                    message.isSource ? h('span', { className: 'dsh-mail-thread-current' }, t('Current message')) : null)
+                  })),
+                  threadSelected !== null
+                    ? h('div', { className: 'dsh-mail-thread-body' },
+                      h('div', { className: 'dsh-mail-thread-body-head' },
+                        h('strong', null, (threadSelected.from ?? [])
+                          .map(entry => (entry.name ? `${entry.name} <${entry.address}>` : entry.address)).join(', ') || t('(unknown sender)')),
+                        h('span', null, formatDate(threadSelected.date)),
+                      ),
+                      threadMessageLoading
+                        ? h('p', { className: 'dsh-mail-thread-note' }, t('Loading message…'))
+                        : h('pre', { className: 'dsh-mail-thread-text' }, threadSelected.text || t('No text body.')))
+                    : h('p', { className: 'dsh-mail-thread-note' }, t('Select a message to read it.')))
+                : h('p', { className: 'dsh-mail-thread-note' }, t('Open the conversation to load messages.')))
+          : null,
         draft.sentAt
           ? h('p', { className: 'dsh-mail-source' }, fill(t('Sent: {time}'), { time: formatDate(draft.sentAt) }))
           : null,
@@ -2191,6 +2299,24 @@ window.__ModuleLoader__.load({
 .dsh-mail-inline-action{margin-top:8px;height:28px;font-size:12px}
 .dsh-mail-reason{font-size:12px;color:var(--dsw-alias-state-warn-primary);margin:6px 0 0}
 .dsh-mail-source{margin:6px 0 0;font-size:12px;color:var(--dsw-alias-label-secondary);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dsh-mail-thread{margin:10px 0 0;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-1);padding:8px 10px}
+.dsh-mail-thread-summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.dsh-mail-thread-note{margin:8px 0 0;font-size:12px;color:var(--dsw-alias-label-secondary)}
+.dsh-mail-thread-error{margin:8px 0 0;font-size:12px;color:var(--dsw-alias-state-error-primary)}
+.dsh-mail-thread-list{display:flex;flex-direction:column;gap:4px;margin:8px 0 0;max-height:220px;overflow:auto}
+.dsh-mail-thread-item{appearance:none;text-align:left;border:1px solid transparent;border-radius:8px;background:transparent;padding:7px 8px;cursor:pointer;display:flex;flex-direction:column;gap:3px;font:inherit;color:var(--dsw-alias-label-primary)}
+.dsh-mail-thread-item:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2);border-color:var(--dsw-alias-border-l1)}
+.dsh-mail-thread-item.is-active{background:var(--dsw-alias-bg-layer-2);border-color:var(--dsw-alias-brand-primary)}
+.dsh-mail-thread-item-head{display:flex;justify-content:space-between;gap:8px;font-size:12px}
+.dsh-mail-thread-sender{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dsh-mail-thread-date{font-size:11px;color:var(--dsw-alias-label-secondary);white-space:nowrap}
+.dsh-mail-thread-subject{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dsh-mail-thread-preview{font-size:11px;color:var(--dsw-alias-label-secondary);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.dsh-mail-thread-current{font-size:10px;color:var(--dsw-alias-brand-primary)}
+.dsh-mail-thread-body{margin:10px 0 0;padding:10px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-base)}
+.dsh-mail-thread-body-head{display:flex;justify-content:space-between;gap:8px;font-size:12px;margin-bottom:6px;color:var(--dsw-alias-label-secondary)}
+.dsh-mail-thread-body-head strong{color:var(--dsw-alias-label-primary);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dsh-mail-thread-text{margin:0;white-space:pre-wrap;word-break:break-word;font:inherit;font-size:12px;line-height:1.45;max-height:320px;overflow:auto;color:var(--dsw-alias-label-primary)}
 .dsh-mail-attachments{margin-top:10px;padding:10px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-1)}
 .dsh-mail-attachments ul{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
 .dsh-mail-attachments li{display:flex;justify-content:space-between;gap:12px;font-size:12px}

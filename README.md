@@ -42,6 +42,7 @@ This is a human checkpoint, not a claim that the message is safe:
 - **Bcc recipients** — hidden recipients are editable in Review, always require approval, and never appear in message headers.
 - **New messages** — `mail_compose` starts a separate conversation with no `In-Reply-To` or `References`; it can show a source message as review-only context and always requires approval.
 - **Conversational revisions** — ask the model to make a draft more specific, shorter, warmer, or add an example, then review the result.
+- **Conversation context** — open **Conversation** in Review to read the surrounding thread from `Message-ID`, `In-Reply-To`, and `References`, including the full source message; `mail_thread` gives the model compact thread context on request.
 - **Sent history and reuse** — click a recent sent message to inspect it, then create a fresh review draft with **Make a draft again**.
 - **Draft retention** — cap sent and rejected history in Settings; active drafts are never removed automatically.
 - **History cleanup** — archive a sent/rejected draft locally, restore archived history, or remove the local record and its attachment copy.
@@ -141,6 +142,7 @@ The agent calls:
 |---|---|
 | `mail_list` | List recent messages with UID, sender, subject, date, unread state, and a preview |
 | `mail_read` | Read one message; optionally save attachments and mark it seen |
+| `mail_thread` | Show compact conversation context using message threading headers |
 | `mail_reply` | Create a multipart/alternative HTML reply draft; optionally Cc/Bcc participants and attach local files |
 | `mail_compose` | Create a new thread with no threading headers; always requires review |
 | `mail_send` | Send an approved or auto-approved draft, including its attachments |

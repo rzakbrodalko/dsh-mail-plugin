@@ -341,6 +341,23 @@ try {
   assert.equal(reply.recipientContacts[0].address, 'alice@partner.org')
   assert.equal(reply.recipientContacts[0].contact.relationship, 'client')
 
+  const thread = await service.readThread(12)
+  assert.equal(thread.rootId, '<root@partner.org>')
+  assert.equal(thread.source.text.includes('confirm the plan'), true)
+  assert.equal(thread.messages.some(message => message.isSource && message.uid === 12), true)
+  const draftThread = await service.handleRpc('draft/thread', { id: reply.draftId })
+  assert.equal(draftThread.source.text.includes('confirm the plan'), true)
+  assert.equal(draftThread.thread.messages.some(message => message.isSource), true)
+  const threadMessage = await service.handleRpc('thread/message', { folder: 'INBOX', uid: 12 })
+  assert.equal(threadMessage.text.includes('confirm the plan'), true)
+  const threadTool = service.tools().find(tool => tool.name === 'mail_thread')
+  const toolThread = await threadTool.execute(
+    { uid: 12 },
+    { agent: undefined, signal: new AbortController().signal },
+  )
+  assert.equal(toolThread.rootId, '<root@partner.org>')
+  assert.ok(toolThread.source.preview.length > 0)
+
   await store.mutate(drafts => drafts.map(entry =>
     entry.id === reply.draftId ? { ...entry, ownerSessionId: 'session-1' } : entry))
   const revisionRequest = await watcher.requestRevision(reply.draftId, 'Add an example.')

@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Conversation context in Review**: expand **Conversation** on a reply draft to load thread messages by `Message-ID`, `In-Reply-To`, and `References` from the source folder and Sent, with full plain-text display on demand and no persistence of message bodies in drafts.
+- **`mail_thread` tool** returns compact thread summaries to the agent without changing review or trust rules.
+
 ## [1.13.3] - 2026-12-14
 
 ### Fixed

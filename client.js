@@ -2321,6 +2321,7 @@ window.__ModuleLoader__.load({
 .dsh-mail-thread-item{appearance:none;text-align:left;border:1px solid transparent;border-radius:8px;background:transparent;padding:7px 8px;cursor:pointer;display:flex;flex-direction:column;gap:3px;font:inherit;color:var(--dsw-alias-label-primary)}
 .dsh-mail-thread-item:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2);border-color:var(--dsw-alias-border-l1)}
 .dsh-mail-thread-item.is-active{background:var(--dsw-alias-bg-layer-2);border-color:var(--dsw-alias-brand-primary)}
+.dsh-mail-thread-item.is-active:hover:not(:disabled){background:color-mix(in srgb,var(--dsw-alias-brand-primary) 8%,var(--dsw-alias-bg-layer-2));border-color:var(--dsw-alias-brand-primary)}
 .dsh-mail-thread-item-head{display:flex;justify-content:space-between;gap:8px;font-size:12px}
 .dsh-mail-thread-sender{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dsh-mail-thread-date{font-size:11px;color:var(--dsw-alias-label-secondary);white-space:nowrap}

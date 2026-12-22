@@ -129,7 +129,12 @@ dsh-mail-plugin@X.Y.Z
 
 ## Links
 
-- Repository, release tag, changelog, README, Chinese README, npm.
+- Repository: https://github.com/rzakbrodalko/dsh-mail-plugin
+- Release: https://github.com/rzakbrodalko/dsh-mail-plugin/releases/tag/vX.Y.Z
+- Changelog: https://github.com/rzakbrodalko/dsh-mail-plugin/blob/main/CHANGELOG.md
+- README: https://github.com/rzakbrodalko/dsh-mail-plugin/blob/main/README.md
+- README (Chinese): https://github.com/rzakbrodalko/dsh-mail-plugin/blob/main/README.zh.md
+- npm: https://www.npmjs.com/package/dsh-mail-plugin
 ````
 
 Start from the exact version section in `CHANGELOG.md`; do not copy an `Unreleased` section or the whole changelog. Keep the wording and facts consistent with both `README.md` / `docs/DETAIL.md` and their Chinese counterparts. Check that the tool count, version strings, install spec, and compatibility range are current. The comment on the first line records the suggested GitHub title; it does not appear visibly in the release body.
@@ -164,6 +169,14 @@ If GitHub CLI is available and authenticated, publish the notes directly from th
 gh auth status
 gh release create $tag --verify-tag --title "dsh-mail-plugin $version" --notes-file $notes
 ```
+
+The release URL is the concrete link to share after publishing:
+
+```powershell
+gh release view $tag --json url --jq .url
+```
+
+It has the form `https://github.com/rzakbrodalko/dsh-mail-plugin/releases/tag/vX.Y.Z` (for example, https://github.com/rzakbrodalko/dsh-mail-plugin/releases/tag/v1.14.0). Include this URL in the release announcement and in the Links section of the notes file.
 
 Use a short descriptive title such as `Conversation context and review UI polish — 1.14.0` when that is recorded in the notes file. If the release already exists as a draft or an earlier body needs replacing, use:
 
@@ -243,6 +256,7 @@ Do not maintain `docs/releases/` or another parallel copy of the notes. The GitH
 - [ ] `CHANGELOG.md` has a section for this release and the GitHub release body matches it
 - [ ] the release-notes file exists in the scratch directory outside the repository
 - [ ] `gh release view` shows a published release (not a draft) for the tag that matches npm `gitHead`
+- [ ] the release URL from `gh release view --json url --jq .url` is included in the announcement
 - [ ] `npm pack --dry-run` contains no secrets or tests
 - [ ] README security section is current
 - [ ] GitHub release and npm version match

@@ -1378,6 +1378,15 @@ window.__ModuleLoader__.load({
 
       async function selectThreadMessage(message) {
         if (message === undefined || message === null) return
+        const previous = threadSelected
+        setThreadSelected({
+          folder: message.folder,
+          uid: message.uid,
+          subject: message.subject,
+          from: message.from ?? [],
+          date: message.date,
+          text: '',
+        })
         setThreadMessageLoading(true)
         setThreadError('')
         try {
@@ -1387,6 +1396,7 @@ window.__ModuleLoader__.load({
             setThreadSelected(await call('thread/message', { folder: message.folder, uid: message.uid }))
           }
         } catch (failure) {
+          setThreadSelected(previous)
           setThreadError(failure instanceof Error ? failure.message : String(failure))
         } finally {
           setThreadMessageLoading(false)

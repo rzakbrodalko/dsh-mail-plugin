@@ -206,6 +206,32 @@ Confirm:
 - the tag commit equals the npm `gitHead`;
 - `npm view` reports `$version` under `latest` (or the intended dist-tag).
 
+### 6.4 Handoff when the user publishes manually
+
+When the agent prepares the release but cannot create the GitHub release, finish with the same three-part handoff used for previous releases in this project:
+
+````text
+Pozostał GitHub Release:
+
+**Tytuł:**
+
+```text
+Conversation context and review UI polish — 1.14.0
+```
+
+**Treść:**
+
+[release-notes-v1.14.0.md](C:\Users\rzakb\Workspace\dsh\.scratch\release-notes-v1.14.0.md)
+
+Link do utworzenia:
+
+```text
+https://github.com/rzakbrodalko/dsh-mail-plugin/releases/new?tag=v1.14.0
+```
+````
+
+The title comes from the `<!-- GitHub Release title: ... -->` comment at the top of the notes file (without the comment syntax). The body link points to the prepared file outside the repository. The `new?tag=vX.Y.Z` link opens GitHub's tag-prefilled release form; it is the link to hand over until the release exists. After publication, give the user the final `/releases/tag/vX.Y.Z` URL as well.
+
 The release notes are not a separate source document. If a note is wrong, fix it first in `CHANGELOG.md` when appropriate, then update the release body with the file-based command above.
 
 ## 7. Install from the published package
@@ -257,6 +283,7 @@ Do not maintain `docs/releases/` or another parallel copy of the notes. The GitH
 - [ ] the release-notes file exists in the scratch directory outside the repository
 - [ ] `gh release view` shows a published release (not a draft) for the tag that matches npm `gitHead`
 - [ ] the release URL from `gh release view --json url --jq .url` is included in the announcement
+- [ ] if the user must create the release manually, the handoff includes the title, notes-file link, and `releases/new?tag=vX.Y.Z` link
 - [ ] `npm pack --dry-run` contains no secrets or tests
 - [ ] README security section is current
 - [ ] GitHub release and npm version match

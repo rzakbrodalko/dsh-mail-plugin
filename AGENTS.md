@@ -10,3 +10,4 @@
 - A release entry should cover: what changed, behavior/security implications, upgrade notes, install, compatibility, and verification.
 - The step-by-step GitHub publication procedure is in `PUBLISHING.md` section 6: prepare the notes file outside the repository, publish it with `gh release create --verify-tag --notes-file`, then verify the release body, tag, and npm `gitHead`.
 - In the release announcement, give the direct GitHub release URL (`https://github.com/rzakbrodalko/dsh-mail-plugin/releases/tag/vX.Y.Z`) alongside the npm version and the prepared notes file.
+- If the GitHub Release is still pending, provide the ready-to-paste handoff from `PUBLISHING.md` section 6.4: the release title, the linked notes file, and the tag-prefilled creation link `https://github.com/rzakbrodalko/dsh-mail-plugin/releases/new?tag=vX.Y.Z`.

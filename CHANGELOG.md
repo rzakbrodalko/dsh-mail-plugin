@@ -15,6 +15,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Reply drafts prefetch their conversation after creation, and selecting a draft warms it before **Conversation** opens.
 - The message list and source-text preview have vertical resize handles.
 - The review and conversation UI uses a restrained brand accent and semantic status colors.
+- The account selector shows each mailbox address beside its label, so accounts with identical labels remain distinguishable.
 - When a server does not support header search, thread resolution falls back to a bounded scan of recent headers.
 
 ### Fixed

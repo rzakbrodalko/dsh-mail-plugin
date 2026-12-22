@@ -568,6 +568,7 @@ try {
   assert.match(createdAccount.accountId, /^acct-[a-f0-9]{12}$/)
   assert.equal(createdAccount.account.name, 'Home')
   assert.equal(createdAccount.accounts.length, 2)
+  assert.equal(typeof createdAccount.accounts[0].address, 'string')
   const firstAccountId = createdAccount.accounts[0].id
   const switchedStatus = await accountService.switchAccount(firstAccountId)
   assert.equal(switchedStatus.accountId, firstAccountId)

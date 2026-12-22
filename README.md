@@ -35,7 +35,7 @@ This is a human checkpoint, not a claim that the message is safe:
 
 ## What it does
 
-- **Multiple mail accounts** — each mailbox has independent settings, contacts, drafts, watcher state, attachments, and an optional bound DSH session. The header account selector switches the active context.
+- **Multiple mail accounts** — each mailbox has independent settings, contacts, drafts, watcher state, attachments, and an optional bound DSH session. The header account selector switches the active context and shows each mailbox address beside its label, so identical labels remain distinguishable.
 - **Sidebar panel** — `Mail` in the left sidebar, with Review, Contacts, and Settings tabs.
 - **Agent tools** — list/read mail, draft HTML replies, and send approved or policy-auto-approved drafts; an optional `account` argument targets a specific mailbox.
 - **Visual review editor** — format replies directly; raw HTML remains available as an advanced option.

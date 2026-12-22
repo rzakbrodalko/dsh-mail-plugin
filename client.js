@@ -697,7 +697,11 @@ window.__ModuleLoader__.load({
                 disabled: busy,
                 onChange: event => { void switchAccount(event.target.value) },
                 'aria-label': t('Accounts'),
-              }, accounts.map(account => h('option', { key: account.id, value: account.id }, account.label)))
+              }, accounts.map(account => {
+                const address = typeof account.address === 'string' ? account.address.trim() : ''
+                const text = address !== '' && address !== account.label ? `${account.label} <${address}>` : account.label
+                return h('option', { key: account.id, value: account.id }, text)
+              }))
               : null,
             h('button', {
               type: 'button',
@@ -2279,7 +2283,7 @@ window.__ModuleLoader__.load({
 .dsh-mail-account{color:var(--dsw-alias-label-secondary);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:52vw}
 .dsh-mail-account.is-off{color:var(--dsw-alias-state-warn-primary)}
 .dsh-mail-head-actions{display:flex;align-items:center;gap:10px;flex:none}
-.dsh-mail-account-select{max-width:190px;padding-top:5px;padding-bottom:5px}
+.dsh-mail-account-select{max-width:min(380px,38vw);padding-top:5px;padding-bottom:5px}
 .dsh-mail-add-account{margin:10px clamp(20px,4vw,44px) 0;padding:10px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-2);display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
 .dsh-mail-add-account-field{flex:1;min-width:220px;margin:0}
 .dsh-mail-add-account .dsh-mail-actions{margin:0}

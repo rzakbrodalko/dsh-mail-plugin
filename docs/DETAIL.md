@@ -43,7 +43,7 @@ $DSH_HOME/mail-plugin/
       outgoing/
 ```
 
-`accounts.json` records account ids, labels, the active account, compatibility aliases, and the credential migrations still pending. Account ids are opaque (`acct-<12 hex>`), generated independently of the user-visible label, so diacritics, spaces, e-mail addresses, and renames never touch directory names. A store instance is bound to one account, so settings, review policy, contacts, drafts, attachments, and watcher state are account-local.
+`accounts.json` records account ids, labels, the active account, compatibility aliases, and the credential migrations still pending. Account ids are opaque (`acct-<12 hex>`), generated independently of the user-visible label, so diacritics, spaces, e-mail addresses, and renames never touch directory names. A store instance is bound to one account, so settings, review policy, contacts, drafts, attachments, and watcher state are account-local. The account selector combines each account label with its configured mailbox address, so accounts with identical labels remain distinguishable.
 
 There is no special runtime account. A fresh install creates one ordinary opaque account; **Add account** creates another one. Every account can be renamed or deleted through the same paths, with one common rule: at least one account must remain.
 

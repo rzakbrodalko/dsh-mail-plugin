@@ -345,11 +345,13 @@ try {
   assert.equal(thread.rootId, '<root@partner.org>')
   assert.equal(thread.source.text.includes('confirm the plan'), true)
   assert.equal(thread.messages.some(message => message.isSource && message.uid === 12), true)
+  assert.equal(await service.readThread(12), thread)
   const draftThread = await service.handleRpc('draft/thread', { id: reply.draftId })
   assert.equal(draftThread.source.text.includes('confirm the plan'), true)
   assert.equal(draftThread.thread.messages.some(message => message.isSource), true)
   const threadMessage = await service.handleRpc('thread/message', { folder: 'INBOX', uid: 12 })
   assert.equal(threadMessage.text.includes('confirm the plan'), true)
+  assert.equal(await service.handleRpc('thread/message', { folder: 'INBOX', uid: 12 }), threadMessage)
   const threadTool = service.tools().find(tool => tool.name === 'mail_thread')
   const toolThread = await threadTool.execute(
     { uid: 12 },

@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Changed
 
 - Conversation loading now uses smaller message previews and fewer IMAP header searches. Selecting a message highlights it immediately and shows a local loading state while its body is fetched.
+- Thread summaries and loaded message bodies are cached in memory for five minutes, and a reply draft prefetches its conversation in the background after it is created.
 
 ## [1.13.3] - 2026-12-14
 

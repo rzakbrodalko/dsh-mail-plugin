@@ -135,6 +135,7 @@ window.__ModuleLoader__.load({
       'Conversation': '对话',
       'Loading conversation…': '正在加载对话…',
       'Could not load conversation: {error}': '无法加载对话：{error}',
+      'Original message is no longer available in the mailbox.': '原始邮件已不在邮箱中。',
       'Showing the latest {count} messages.': '显示最近 {count} 封邮件。',
       '(unknown sender)': '（未知发件人）',
       'Current message': '当前邮件',
@@ -1023,9 +1024,10 @@ window.__ModuleLoader__.load({
       const [threadSelected, setThreadSelected] = useState(null)
       const [threadLoading, setThreadLoading] = useState(false)
       const [threadError, setThreadError] = useState('')
+      const [threadUnavailable, setThreadUnavailable] = useState(false)
       const [threadMessageLoading, setThreadMessageLoading] = useState(false)
       useEffect(() => {
-        if (draft.kind === 'new' || draft.sourceUid === null || draft.sourceUid === undefined) return
+        if (draft.kind === 'new' || draft.status === 'rejected' || draft.sourceUid === null || draft.sourceUid === undefined) return
         void call('draft/thread', { id: draft.id }).catch(() => {})
       }, [draft.id])
       const initialBcc = (draft.bcc ?? []).map(entry => entry.address).join(', ')
@@ -1371,6 +1373,14 @@ window.__ModuleLoader__.load({
         setThreadError('')
         try {
           const result = await call('draft/thread', { id: draft.id })
+          if (result.unavailable === true) {
+            setThreadUnavailable(true)
+            setThread(null)
+            setThreadSource(null)
+            setThreadSelected(null)
+            return
+          }
+          setThreadUnavailable(false)
           setThread(result.thread)
           setThreadSource(result.source)
           setThreadSelected(result.source)
@@ -1457,7 +1467,7 @@ window.__ModuleLoader__.load({
           : (draft.sourcePreview
             ? h('p', { className: 'dsh-mail-source' }, fill(t('Original: {text}'), { text: draft.sourcePreview }))
             : null),
-        !isNew && draft.sourceUid !== null && draft.sourceUid !== undefined
+        !isNew && draft.status !== 'rejected' && draft.sourceUid !== null && draft.sourceUid !== undefined
           ? h('details', {
             className: 'dsh-mail-thread',
             onToggle: event => {
@@ -1465,21 +1475,23 @@ window.__ModuleLoader__.load({
             },
           },
           h('summary', { className: 'dsh-mail-thread-summary' }, t('Conversation')),
-          threadLoading
-            ? h('p', { className: 'dsh-mail-thread-note' }, t('Loading conversation…'))
-            : threadError !== ''
-              ? h('div', { className: 'dsh-mail-thread-error' },
-                h('p', null, fill(t('Could not load conversation: {error}'), { error: threadError })),
-                h('button', {
-                  type: 'button',
-                  className: 'dsh-mail-button is-quiet dsh-mail-inline-action',
-                  onClick: () => {
-                    setThreadError('')
-                    void loadThread(true)
-                  },
-                }, t('Retry')))
-              : thread !== null
-                ? h('div', { className: 'dsh-mail-thread-content' },
+          threadUnavailable
+            ? h('p', { className: 'dsh-mail-thread-note' }, t('Original message is no longer available in the mailbox.'))
+            : threadLoading
+              ? h('p', { className: 'dsh-mail-thread-note' }, t('Loading conversation…'))
+              : threadError !== ''
+                ? h('div', { className: 'dsh-mail-thread-error' },
+                  h('p', null, fill(t('Could not load conversation: {error}'), { error: threadError })),
+                  h('button', {
+                    type: 'button',
+                    className: 'dsh-mail-button is-quiet dsh-mail-inline-action',
+                    onClick: () => {
+                      setThreadError('')
+                      void loadThread(true)
+                    },
+                  }, t('Retry')))
+                : thread !== null
+                  ? h('div', { className: 'dsh-mail-thread-content' },
                   thread.truncated
                     ? h('p', { className: 'dsh-mail-thread-note' }, fill(t('Showing the latest {count} messages.'), { count: thread.messages.length }))
                     : null,

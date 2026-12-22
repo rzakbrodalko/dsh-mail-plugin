@@ -18,6 +18,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Fixed
 
 - Reply drafts prefetch their conversation when selected in Review, and thread resolution no longer depends on server-side header search support.
+- Rejected history no longer attempts to load a Conversation for a deleted or moved source message; sent drafts with a missing source show a neutral unavailable note instead of an error with Retry.
 
 ## [1.13.3] - 2026-12-14
 

@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.14.0] - 2026-12-22
 
 ### Added
 
@@ -11,14 +11,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
-- Conversation loading now uses smaller message previews and fewer IMAP header searches. Selecting a message highlights it immediately and shows a local loading state while its body is fetched.
-- Thread summaries and loaded message bodies are cached in memory for five minutes, and a reply draft prefetches its conversation in the background after it is created.
-- When a server does not support `HEADER References`/`In-Reply-To` search, thread resolution falls back to a bounded recent-header scan so the conversation does not collapse to the source message alone.
+- Conversation loading uses smaller previews, fewer IMAP header searches, and an in-memory cache for five minutes.
+- Reply drafts prefetch their conversation after creation, and selecting a draft warms it before **Conversation** opens.
+- The message list and source-text preview have vertical resize handles.
+- The review and conversation UI uses a restrained brand accent and semantic status colors.
+- When a server does not support header search, thread resolution falls back to a bounded scan of recent headers.
 
 ### Fixed
 
-- Reply drafts prefetch their conversation when selected in Review, and thread resolution no longer depends on server-side header search support.
 - Rejected history no longer attempts to load a Conversation for a deleted or moved source message; sent drafts with a missing source show a neutral unavailable note instead of an error with Retry.
+- Selecting a thread message highlights it immediately while its body loads.
 
 ## [1.13.3] - 2026-12-14
 

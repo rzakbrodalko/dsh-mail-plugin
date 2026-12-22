@@ -42,7 +42,7 @@ This is a human checkpoint, not a claim that the message is safe:
 - **Bcc recipients** — hidden recipients are editable in Review, always require approval, and never appear in message headers.
 - **New messages** — `mail_compose` starts a separate conversation with no `In-Reply-To` or `References`; it can show a source message as review-only context and always requires approval.
 - **Conversational revisions** — ask the model to make a draft more specific, shorter, warmer, or add an example, then review the result.
-- **Conversation context** — open **Conversation** in Review to read the surrounding thread from `Message-ID`, `In-Reply-To`, and `References`, including the full source message; `mail_thread` gives the model compact thread context on request.
+- **Conversation context** — open **Conversation** in Review to read the surrounding thread from `Message-ID`, `In-Reply-To`, and `References`, including the full source message; the message list and source preview have vertical resize handles. `mail_thread` gives the model compact thread context on request.
 - **Sent history and reuse** — click a recent sent message to inspect it, then create a fresh review draft with **Make a draft again**.
 - **Draft retention** — cap sent and rejected history in Settings; active drafts are never removed automatically.
 - **History cleanup** — archive a sent/rejected draft locally, restore archived history, or remove the local record and its attachment copy.
@@ -69,7 +69,7 @@ Works with any standard IMAP4rev1 + SMTP submission server that supports LOGIN o
 Install the package through **Plugins → Add plugin** and use the package spec:
 
 ```text
-dsh-mail-plugin@1.13.3
+dsh-mail-plugin@1.14.0
 ```
 
 The equivalent agent operation is `plugin_manager` with `action: "install_bundle"` and that spec as `target`. Installation is profile-wide and survives restart.
@@ -82,7 +82,7 @@ Install from npm with one command:
 dsh plugin --profile web add dsh-mail-plugin
 ```
 
-The package is also available as `dsh-mail-plugin@1.13.3` when an exact version is required. In Desktop, use **Plugins → Add plugin**; the same package is published to npm.
+The package is also available as `dsh-mail-plugin@1.14.0` when an exact version is required. In Desktop, use **Plugins → Add plugin**; the same package is published to npm.
 
 ### From GitHub
 

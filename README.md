@@ -14,6 +14,20 @@ This project authorizes [DSH Plugin](https://dsh-plugin.org/) to list this repos
 
 The runtime-independent form of the same review-gate pattern — a contract, a reference implementation and its test suites — lives in [review-gated-email](https://github.com/rzakbrodalko/review-gated-email).
 
+## Screenshots
+
+### The review gate in Mail → Review
+
+![An awaiting draft behind the Mail review gate](docs/images/review-gate.png)
+
+An agent-prepared draft is waiting for approval. The banner states that the agent cannot send it until you approve it; the draft has not been sent yet.
+
+### Contact profiles in Mail → Contacts
+
+![Contact profiles and trust badges in Mail](docs/images/contact-profiles.png)
+
+Contact profiles describe people and domains so replies use the right language and tone. The trust badges reflect the trusted-recipient policy and do not change review rules.
+
 ## The review gate
 
 The agent can read mail and create drafts, but **no Mail tool can approve a pending draft**. A pending draft is released only by **Approve & send** in **Mail → Review**. Drafts that policy auto-approves can be sent with `mail_send`.

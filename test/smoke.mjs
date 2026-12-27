@@ -397,13 +397,24 @@ assert.equal(toolService.store.getActiveAccountId(), toolAccount.id)
 const sessionDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-mail-session-'))
 const liveAgents = new Map()
 let createdSessionOptions
+let createdVia = ''
 const fakeCtx = {
   get(name) {
-    if (name === 'agents') return { get: id => liveAgents.get(id) }
+    if (name === 'agents') return {
+      get: id => liveAgents.get(id),
+      create: async options => {
+        createdVia = 'agents'
+        createdSessionOptions = options
+        const handle = { agent: { id: options.sessionId }, dispose: async () => {} }
+        liveAgents.set(options.sessionId, handle.agent)
+        return handle
+      },
+    }
     if (name === 'agentDefaultModel') return { currentSelection: () => ({ provider: 'test-provider', model: 'test-model' }) }
     if (name === 'agentLoop') {
       return {
         createAgent: async (_ctx, options) => {
+          createdVia = 'agentLoop'
           createdSessionOptions = options
           const handle = { agent: { id: options.sessionId }, dispose: async () => {} }
           liveAgents.set(options.sessionId, handle.agent)
@@ -418,6 +429,7 @@ const sessionService = new MailService(fakeCtx, {})
 sessionService.store = new MailStore(sessionDirectory)
 const createdSession = await sessionService.ensureAccountSession(sessionService.store.getActiveAccountId())
 assert.equal(createdSession.created, true)
+assert.equal(createdVia, 'agents')
 assert.equal(createdSessionOptions.agentOptions.provider, 'test-provider')
 assert.equal(createdSessionOptions.agentOptions.model, 'test-model')
 assert.equal(sessionService.store.getAccounts()[0].sessionId, createdSession.sessionId)
@@ -425,6 +437,24 @@ const existingSession = await sessionService.ensureAccountSession(sessionService
 assert.equal(existingSession.created, false)
 assert.equal(existingSession.sessionId, createdSession.sessionId)
 fs.rmSync(sessionDirectory, { recursive: true, force: true })
+
+// 14. DSH 0.4 workspaces expose their directory through the default environment.
+const workspaceCtx = {
+  get(name) {
+    if (name !== 'workspaceRegistry') return undefined
+    return {
+      environments: { mainDirectory: id => id === 'env-1' ? '/home/rzakb/default-workspace' : undefined },
+      list: () => [{ id: 'ws-1', title: 'Default', defaultEnvironmentId: 'env-1' }],
+    }
+  },
+}
+const workspaceService = new MailService(workspaceCtx, {})
+assert.deepEqual(workspaceService.workspacesView(), {
+  workspaces: [{ id: 'ws-1', path: '/home/rzakb/default-workspace', title: 'Default' }],
+})
+assert.equal(workspaceService.workspaceDirectory({ id: 'ws-1', defaultEnvironmentId: 'env-1' }), '/home/rzakb/default-workspace')
+assert.equal(workspaceService.workspaceDirectory({ path: '/legacy/workspace' }), '/legacy/workspace')
+assert.equal((await workspaceService.sessionWorkspace()).id, 'ws-1')
 
 fs.rmSync(directory, { recursive: true, force: true })
 console.log('All mail plugin smoke tests passed')

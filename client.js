@@ -1530,7 +1530,7 @@ window.__ModuleLoader__.load({
         !isNew && draft.sourceFrom?.length > 0 && draft.sourceContactExact !== true
           ? h('button', {
             type: 'button',
-            className: 'dsh-mail-button is-quiet dsh-mail-inline-action',
+            className: 'dsh-mail-button dsh-mail-sender-action',
             disabled: busy || contactBusy,
             onClick: async () => {
               setContactBusy(true)
@@ -2455,6 +2455,7 @@ window.__ModuleLoader__.load({
 .dsh-mail-original{margin:12px 0 0;padding:10px 12px;border-left:3px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 55%,var(--dsw-alias-border-l1));border-radius:0 8px 8px 0;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 3%,var(--dsw-alias-bg-layer-1))}
 .dsh-mail-original-label{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--dsw-alias-label-secondary)}
 .dsh-mail-inline-action{margin-top:8px;height:28px;font-size:12px}
+.dsh-mail-sender-action{margin-top:10px}
 .dsh-mail-reason{font-size:12px;color:var(--dsw-alias-state-warn-primary);margin:6px 0 0}
 .dsh-mail-source{margin:4px 0 0;font-size:13px;line-height:1.5;color:var(--dsw-alias-label-secondary);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .dsh-mail-more{margin-top:10px}

@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Sent and rejected messages use a clean read-only view without disabled editor controls; pending drafts keep the full visual editor.
 - The review list names the queue "Drafts awaiting review", shows pending counts, groups history by date, collapses Sent/Rejected/Archived by default, and limits each history section to five visible rows with Show all. History section chevrons sit left of the name, are larger, and align with the section text.
 - Message metadata is laid out as readable From/To/In reply to/Sent rows, the original message gets its own callout, and UID details are tucked under "Message details".
+- Pending drafts edit the subject in place in the title and keep Bcc in the same header block as To and Cc; attachments follow the header fields.
 - Account management moved from the header into an Account menu. Review actions sit in a sticky action bar that closes at the bottom edge of the detail pane; Save changes appears only for a dirty draft, and destructive history actions are more subdued while keeping their red outline.
 - Contact confirmation and error banners now span the full width of the contact editor instead of inheriting the page-level alert margins.
 - The Add sender to Contacts action uses quiet secondary styling while keeping the standard button height, font, and hit area.

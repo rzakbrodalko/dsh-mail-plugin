@@ -1137,7 +1137,24 @@ window.__ModuleLoader__.load({
       const metaRows = [
         { label: t('To'), value: draft.to.map(entry => entry.address).join(', ') || t('None') },
         (draft.cc ?? []).length > 0 ? { label: t('Cc'), value: draft.cc.map(entry => entry.address).join(', ') } : null,
-        (draft.bcc ?? []).length > 0 ? { label: t('Bcc'), value: draft.bcc.map(entry => entry.address).join(', ') } : null,
+        editable || (draft.bcc ?? []).length > 0
+          ? {
+            label: t('Bcc'),
+            value: editable
+              ? h('span', { className: 'dsh-mail-meta-field' },
+                h('input', {
+                  className: 'dsh-mail-input',
+                  value: bcc,
+                  placeholder: t('Separate addresses with commas'),
+                  spellCheck: false,
+                  'aria-label': t('Bcc'),
+                  onChange: event => { setConfirm(''); setBcc(event.target.value) },
+                }),
+                h('span', { className: 'dsh-mail-meta-help' }, t('Hidden from other recipients · always reviewed')),
+              )
+              : draft.bcc.map(entry => entry.address).join(', '),
+          }
+          : null,
         isNew
           ? (draft.context?.subject ? { label: t('Context'), value: draft.context.subject } : null)
           : (draft.sourceSubject ? { label: t('In reply to'), value: draft.sourceSubject } : null),
@@ -1515,7 +1532,15 @@ window.__ModuleLoader__.load({
           )
           : null,
         h('div', { className: 'dsh-mail-detail-head' },
-          h('h2', { className: 'dsh-mail-detail-title' }, draft.subject || t('(no subject)')),
+          editable
+            ? h('input', {
+              className: 'dsh-mail-input dsh-mail-subject-input',
+              value: subject,
+              placeholder: t('Subject'),
+              'aria-label': t('Subject'),
+              onChange: event => { setConfirm(''); setSubject(event.target.value) },
+            })
+            : h('h2', { className: 'dsh-mail-detail-title' }, draft.subject || t('(no subject)')),
           h('div', { className: 'dsh-mail-detail-tags' },
             isNew ? h('span', { className: 'dsh-mail-kind' }, t('New message')) : null,
             h('span', { className: `dsh-mail-pill is-${statusTone(draft.status)}` }, statusLabel),
@@ -1635,32 +1660,6 @@ window.__ModuleLoader__.load({
           )
           : null,
         draft.error ? h('div', { className: 'dsh-mail-alert is-error' }, draft.error) : null,
-        editable
-          ? h(React.Fragment, null,
-            h('label', { className: 'dsh-mail-field' },
-              h('span', { className: 'dsh-mail-label' }, t('Subject')),
-              h('input', {
-                className: 'dsh-mail-input',
-                value: subject,
-                disabled: !editable,
-                onChange: event => { setConfirm(''); setSubject(event.target.value) },
-              }),
-            ),
-            h('label', { className: 'dsh-mail-field' },
-              h('span', { className: 'dsh-mail-label' }, t('Bcc — hidden recipients')),
-              h('input', {
-                className: 'dsh-mail-input',
-                value: bcc,
-                disabled: !editable,
-                placeholder: t('Separate addresses with commas'),
-                spellCheck: false,
-                onChange: event => { setConfirm(''); setBcc(event.target.value) },
-              }),
-              h('p', { className: 'dsh-mail-editor-help' },
-                t('Hidden from other recipients · always reviewed')),
-            ),
-          )
-          : null,
         h('div', { className: editable ? 'dsh-mail-pane dsh-mail-review' : 'dsh-mail-pane dsh-mail-review is-readonly' },
           h('div', { className: 'dsh-mail-pane-head' },
             h('div', { className: 'dsh-mail-pane-title' }, editable ? t('Visual editor') : t('Message')),
@@ -2438,15 +2437,20 @@ window.__ModuleLoader__.load({
 .dsh-mail-history-more{appearance:none;border:0;background:transparent;color:var(--dsw-alias-brand-primary);font:inherit;font-size:12px;padding:6px 8px;cursor:pointer}
 .dsh-mail-history-more:hover{text-decoration:underline}
 .dsh-mail-detail{flex:1;min-width:0;overflow:auto;padding:20px clamp(18px,3vw,40px) 0}
-.dsh-mail-detail-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:10px}
+.dsh-mail-detail-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:10px}
 .dsh-mail-detail-title{margin:0;font-size:21px;line-height:28px;font-weight:600;overflow-wrap:anywhere}
+.dsh-mail-input.dsh-mail-subject-input{flex:1;min-width:0;width:auto;height:40px;margin-left:-8px;padding:4px 8px;border-color:transparent;background:transparent;font-size:21px;line-height:28px;font-weight:600}
+.dsh-mail-input.dsh-mail-subject-input:hover{border-color:var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}
+.dsh-mail-input.dsh-mail-subject-input:focus{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px;background:var(--dsw-alias-bg-layer-1)}
 .dsh-mail-detail-tags{display:flex;align-items:center;gap:8px;flex:none;flex-wrap:wrap;justify-content:flex-end}
 .dsh-mail-kind{font-size:11px;color:var(--dsw-alias-label-secondary)}
 .dsh-mail-meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--dsw-alias-label-secondary)}
 .dsh-mail-meta-list{display:flex;flex-direction:column;gap:4px;margin:0;font-size:12.5px;line-height:1.5;color:var(--dsw-alias-label-secondary)}
 .dsh-mail-meta-row{display:grid;grid-template-columns:82px minmax(0,1fr);gap:10px;align-items:baseline}
-.dsh-mail-meta-row dt{color:var(--dsw-alias-label-secondary);font-size:11.5px;font-weight:500}
+.dsh-mail-meta-row dt{color:var(--dsw-alias-label-secondary);font-size:12.5px;font-weight:500}
 .dsh-mail-meta-row dd{margin:0;color:var(--dsw-alias-label-primary);overflow-wrap:anywhere}
+.dsh-mail-meta-field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.dsh-mail-meta-help{font-size:11.5px;color:var(--dsw-alias-label-secondary)}
 .dsh-mail-review-callout{display:flex;flex-direction:column;gap:4px;margin:0 0 14px;padding:11px 13px;border:1px solid color-mix(in srgb,var(--dsw-alias-state-warn-primary) 30%,var(--dsw-alias-border-l1));border-radius:10px;background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 8%,var(--dsw-alias-bg-layer-1))}
 .dsh-mail-review-callout-copy{display:flex;flex-direction:column;gap:2px}
 .dsh-mail-review-callout-copy strong{font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary)}

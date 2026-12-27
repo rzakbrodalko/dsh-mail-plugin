@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.14.2] - 2026-12-27
+
+### Changed
+
+- The plugin display title is now **Agent mail review gate**, and the description leads with the human review gate for agent email. The sidebar label remains **Mail**.
+- Updated English and Chinese plugin metadata and the npm package description to explain the review gate more clearly.
+
 ## [1.14.1] - 2026-12-27
 
 ### Fixed

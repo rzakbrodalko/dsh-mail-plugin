@@ -67,7 +67,7 @@ Agent 可以读取邮件和创建草稿，但**没有任何邮件工具可以批
 在 DSH 中打开 **插件 → 添加插件**，输入：
 
 ```text
-dsh-mail-plugin@1.14.1
+dsh-mail-plugin@1.14.2
 ```
 
 也可以让 Agent 使用 `plugin_manager`，`action: "install_bundle"`，`target` 填写上面的包名。安装对当前 profile 生效，重启后保留。
@@ -80,7 +80,7 @@ dsh-mail-plugin@1.14.1
 dsh plugin --profile web add dsh-mail-plugin
 ```
 
-需要精确版本时也可以使用 `dsh-mail-plugin@1.14.1`。在 Desktop 中使用 **插件 → 添加插件**；同一个包已发布到 npm。
+需要精确版本时也可以使用 `dsh-mail-plugin@1.14.2`。在 Desktop 中使用 **插件 → 添加插件**；同一个包已发布到 npm。
 
 ### 从 GitHub 安装
 

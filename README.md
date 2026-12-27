@@ -69,7 +69,7 @@ Works with any standard IMAP4rev1 + SMTP submission server that supports LOGIN o
 Install the package through **Plugins → Add plugin** and use the package spec:
 
 ```text
-dsh-mail-plugin@1.14.1
+dsh-mail-plugin@1.14.2
 ```
 
 The equivalent agent operation is `plugin_manager` with `action: "install_bundle"` and that spec as `target`. Installation is profile-wide and survives restart.
@@ -82,7 +82,7 @@ Install from npm with one command:
 dsh plugin --profile web add dsh-mail-plugin
 ```
 
-The package is also available as `dsh-mail-plugin@1.14.1` when an exact version is required. In Desktop, use **Plugins → Add plugin**; the same package is published to npm.
+The package is also available as `dsh-mail-plugin@1.14.2` when an exact version is required. In Desktop, use **Plugins → Add plugin**; the same package is published to npm.
 
 ### From GitHub
 

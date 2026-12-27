@@ -8,7 +8,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - **Review readability**: the draft detail now opens with a clear "Awaiting your review" callout and a message explaining that the agent cannot send it before approval.
 - Sent and rejected messages use a clean read-only view without disabled editor controls; pending drafts keep the full visual editor.
-- The review list names the queue "Drafts awaiting review", shows pending counts, groups history by date, collapses Sent/Rejected/Archived by default, and limits each history section to five visible rows with Show all.
+- The review list names the queue "Drafts awaiting review", shows pending counts, groups history by date, collapses Sent/Rejected/Archived by default, and limits each history section to five visible rows with Show all. History section chevrons sit left of the name and are larger.
 - Message metadata is laid out as readable From/To/In reply to/Sent rows, the original message gets its own callout, and UID details are tucked under "Message details".
 - Account management moved from the header into an Account menu. Review actions sit in a sticky action bar that closes at the bottom edge of the detail pane; Save changes appears only for a dirty draft, and destructive history actions are more subdued.
 - Contact confirmation and error banners now span the full width of the contact editor instead of inheriting the page-level alert margins.

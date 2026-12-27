@@ -640,9 +640,9 @@ window.__ModuleLoader__.load({
             'aria-expanded': open,
             onClick: () => setHistoryOpen(prev => ({ ...prev, [key]: !prev[key] })),
           },
+          h('span', { className: 'dsh-mail-history-chevron', 'aria-hidden': 'true' }, open ? '▾' : '▸'),
           h('span', { className: 'dsh-mail-list-head' }, t(title)),
           h('span', { className: 'dsh-mail-history-count' }, String(items.length)),
-          h('span', { className: 'dsh-mail-history-chevron', 'aria-hidden': 'true' }, open ? '▾' : '▸'),
           ),
           open
             ? h('div', { className: 'dsh-mail-history-body' },
@@ -2429,7 +2429,8 @@ window.__ModuleLoader__.load({
 .dsh-mail-history-toggle:hover{color:var(--dsw-alias-label-primary)}
 .dsh-mail-history-toggle .dsh-mail-list-head{flex:1;padding:4px 0 8px}
 .dsh-mail-history-count{font-size:11px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
-.dsh-mail-history-chevron{width:10px;margin-right:8px;font-size:10px;color:var(--dsw-alias-label-secondary);text-align:center}
+.dsh-mail-history-chevron{flex:none;width:14px;font-size:14px;line-height:1;font-weight:600;color:var(--dsw-alias-label-secondary);text-align:center}
+.dsh-mail-history-toggle:hover .dsh-mail-history-chevron{color:var(--dsw-alias-label-primary)}
 .dsh-mail-history-body{margin-top:2px}
 .dsh-mail-history-day{padding:7px 8px 3px;font-size:11px;font-weight:600;color:var(--dsw-alias-label-secondary)}
 .dsh-mail-history-more{appearance:none;border:0;background:transparent;color:var(--dsw-alias-brand-primary);font:inherit;font-size:12px;padding:6px 8px;cursor:pointer}

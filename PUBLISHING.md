@@ -97,7 +97,7 @@ Publish the npm package first (section 5), then publish the matching GitHub rele
 Create the working copy outside the repository, for example:
 
 ```text
-C:\Users\rzakb\Workspace\dsh\.scratch\release-notes-v1.14.1.md
+C:\Users\rzakb\Workspace\dsh\.scratch\release-notes-v1.14.2.md
 ```
 
 Use this structure:
@@ -146,7 +146,7 @@ The notes file stays in the scratch directory. Do not commit it to the repositor
 From the repository root:
 
 ```powershell
-$version = '1.14.1'
+$version = '1.14.2'
 $tag = "v$version"
 $notes = "C:\Users\rzakb\Workspace\dsh\.scratch\release-notes-v$version.md"
 
@@ -176,9 +176,9 @@ The release URL is the concrete link to share after publishing:
 gh release view $tag --json url --jq .url
 ```
 
-It has the form `https://github.com/rzakbrodalko/dsh-mail-plugin/releases/tag/vX.Y.Z` (for example, https://github.com/rzakbrodalko/dsh-mail-plugin/releases/tag/v1.14.1). Include this URL in the release announcement and in the Links section of the notes file.
+It has the form `https://github.com/rzakbrodalko/dsh-mail-plugin/releases/tag/vX.Y.Z` (for example, https://github.com/rzakbrodalko/dsh-mail-plugin/releases/tag/v1.14.2). Include this URL in the release announcement and in the Links section of the notes file.
 
-Use a short descriptive title such as `Conversation context and review UI polish — 1.14.1` when that is recorded in the notes file. If the release already exists as a draft or an earlier body needs replacing, use:
+Use a short descriptive title such as `Conversation context and review UI polish — 1.14.2` when that is recorded in the notes file. If the release already exists as a draft or an earlier body needs replacing, use:
 
 ```powershell
 gh release edit $tag --title "dsh-mail-plugin $version" --notes-file $notes
@@ -216,17 +216,17 @@ Pozostał GitHub Release:
 **Tytuł:**
 
 ```text
-Conversation context and review UI polish — 1.14.1
+Conversation context and review UI polish — 1.14.2
 ```
 
 **Treść:**
 
-[release-notes-v1.14.1.md](C:\Users\rzakb\Workspace\dsh\.scratch\release-notes-v1.14.1.md)
+[release-notes-v1.14.2.md](C:\Users\rzakb\Workspace\dsh\.scratch\release-notes-v1.14.2.md)
 
 Link do utworzenia:
 
 ```text
-https://github.com/rzakbrodalko/dsh-mail-plugin/releases/new?tag=v1.14.1
+https://github.com/rzakbrodalko/dsh-mail-plugin/releases/new?tag=v1.14.2
 ```
 ````
 
@@ -239,13 +239,13 @@ The release notes are not a separate source document. If a note is wrong, fix it
 In DSH, use **Plugins → Add plugin** with:
 
 ```text
-dsh-mail-plugin@1.14.1
+dsh-mail-plugin@1.14.2
 ```
 
 Or through the agent tool:
 
 ```text
-plugin_manager action=install_bundle target=dsh-mail-plugin@1.14.1
+plugin_manager action=install_bundle target=dsh-mail-plugin@1.14.2
 ```
 
 Verify the bundle row is active and the **Mail** sidebar entry appears.
@@ -257,7 +257,7 @@ DSH's Discover page reads plugin-market indexes that users configure. There is n
 - host a format-1 index yourself and share its URL, or
 - ask the maintainer of a community or official index to list the package.
 
-The index format is validated by `@deepseek-ai/dsh-plugin-market-index`. Each version's install target for an npm release is the package name and version, for example `dsh-mail-plugin@1.14.1`.
+The index format is validated by `@deepseek-ai/dsh-plugin-market-index`. Each version's install target for an npm release is the package name and version, for example `dsh-mail-plugin@1.14.2`.
 
 ## 9. After publishing
 

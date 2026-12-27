@@ -58,7 +58,14 @@ const usedKeys = [...clientSource.matchAll(/\bt\('([^']+)'\)/g)].map(match => ma
 for (const key of usedKeys) {
   assert.ok(Object.hasOwn(zh, key), `missing Chinese translation: ${key}`)
 }
+const enMeta = JSON.parse(fs.readFileSync(new URL('../locale/en.json', import.meta.url), 'utf8'))
 const zhMeta = JSON.parse(fs.readFileSync(new URL('../locale/zh.json', import.meta.url), 'utf8'))
+assert.equal(enMeta.meta.title, 'Agent mail review gate')
+assert.match(enMeta.meta.description, /human review gate/i)
+assert.equal(enMeta.meta.detail, 'docs/DETAIL.md')
+assert.ok(fs.existsSync(new URL('../docs/DETAIL.md', import.meta.url)))
+assert.equal(zhMeta.meta.title, 'Agent 邮件审核门')
+assert.match(zhMeta.meta.description, /人工审核门/)
 assert.equal(zhMeta.meta.detail, 'docs/DETAIL.zh.md')
 assert.ok(fs.existsSync(new URL('../docs/DETAIL.zh.md', import.meta.url)))
 assert.ok(pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-locale'))

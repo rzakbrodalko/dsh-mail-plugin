@@ -2489,6 +2489,7 @@ window.__ModuleLoader__.load({
 .dsh-mail-contact-tools{display:flex;gap:8px;align-items:center;margin-bottom:12px}
 .dsh-mail-contact-tools .dsh-mail-input{flex:1;min-width:0}
 .dsh-mail-contact-editor{flex:1;min-width:0}
+.dsh-mail-contact-editor>.dsh-mail-alert{width:100%;margin:0 0 12px;box-sizing:border-box}
 .dsh-mail-contact-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
 .dsh-mail-contact-head h2{margin:0;font-size:16px;font-weight:500}
 .dsh-mail-contact-head-badges{display:flex;align-items:center;gap:6px;margin-left:auto}

@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - The review list names the queue "Drafts awaiting review", shows pending counts, groups history by date, collapses Sent/Rejected/Archived by default, and limits each history section to five visible rows with Show all.
 - Message metadata is laid out as readable From/To/In reply to/Sent rows, the original message gets its own callout, and UID details are tucked under "Message details".
 - Account management moved from the header into an Account menu. Review actions sit in a sticky action bar that closes at the bottom edge of the detail pane; Save changes appears only for a dirty draft, and destructive history actions are more subdued.
+- Contact confirmation and error banners now span the full width of the contact editor instead of inheriting the page-level alert margins.
 
 ## [1.14.2] - 2026-12-27
 

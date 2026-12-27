@@ -2,12 +2,21 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [1.14.2] - 2026-12-27
+## [1.14.2] - 2026-12-28
 
 ### Changed
 
 - The plugin display title is now **Agent mail review gate**, and the description leads with the human review gate for agent email. The sidebar label remains **Mail**.
 - Updated English and Chinese plugin metadata and the npm package description to explain the review gate more clearly.
+- **Review readability**: the draft detail now opens with a clear "Awaiting your review" callout and a message explaining that the agent cannot send it before approval.
+- Sent and rejected messages use a clean read-only view without disabled editor controls; pending drafts keep the full visual editor.
+- The review list names the queue "Drafts awaiting review", shows pending counts, groups history by date, collapses Sent/Rejected/Archived by default, and limits each history section to five visible rows with Show all. History section chevrons sit left of the name, are larger, and align with the section text.
+- Message metadata is laid out as readable From/To/In reply to/Sent rows, the original message gets its own callout, and UID details are tucked under "Message details".
+- Pending drafts edit the subject in place in the title and keep Bcc in the same header block as To and Cc; attachments follow the header fields.
+- Account management moved from the header into an Account menu. Review actions sit in a sticky action bar that closes at the bottom edge of the detail pane; Save changes appears only for a dirty draft, and destructive history actions are more subdued while keeping their red outline.
+- Contact confirmation and error banners now span the full width of the contact editor instead of inheriting the page-level alert margins.
+- The Add sender to Contacts action uses quiet secondary styling while keeping the standard button height, font, and hit area.
+- README (English and Chinese) now embeds the review-gate and contact-profile screenshots. The refreshed review-gate screenshot has addresses and workspace names blurred while keeping the demonstration message visible.
 
 ## [1.14.1] - 2026-12-27
 

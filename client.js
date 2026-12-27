@@ -640,7 +640,7 @@ window.__ModuleLoader__.load({
             'aria-expanded': open,
             onClick: () => setHistoryOpen(prev => ({ ...prev, [key]: !prev[key] })),
           },
-          h('span', { className: 'dsh-mail-history-chevron', 'aria-hidden': 'true' }, open ? '▾' : '▸'),
+          h('span', { className: open ? 'dsh-mail-history-chevron is-open' : 'dsh-mail-history-chevron', 'aria-hidden': 'true' }),
           h('span', { className: 'dsh-mail-list-head' }, t(title)),
           h('span', { className: 'dsh-mail-history-count' }, String(items.length)),
           ),
@@ -2425,11 +2425,13 @@ window.__ModuleLoader__.load({
 .dsh-mail-recent-time{flex:none}
 .dsh-mail-list-head-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .dsh-mail-list-count{min-width:22px;padding:1px 7px;border-radius:999px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);font-size:11px;font-variant-numeric:tabular-nums;letter-spacing:0;text-align:center;text-transform:none}
-.dsh-mail-history-toggle{display:flex;align-items:center;gap:8px;width:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.dsh-mail-history-toggle{display:flex;align-items:center;gap:8px;width:100%;padding:4px 0 8px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .dsh-mail-history-toggle:hover{color:var(--dsw-alias-label-primary)}
-.dsh-mail-history-toggle .dsh-mail-list-head{flex:1;padding:4px 0 8px}
+.dsh-mail-history-toggle .dsh-mail-list-head{flex:1;padding:0}
 .dsh-mail-history-count{font-size:11px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
-.dsh-mail-history-chevron{flex:none;width:14px;font-size:14px;line-height:1;font-weight:600;color:var(--dsw-alias-label-secondary);text-align:center}
+.dsh-mail-history-chevron{display:inline-flex;flex:none;align-items:center;justify-content:center;width:16px;height:16px;color:var(--dsw-alias-label-secondary)}
+.dsh-mail-history-chevron::before{content:"";display:block;width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:8px solid currentColor;transform-origin:center;transition:transform .12s ease}
+.dsh-mail-history-chevron.is-open::before{transform:rotate(90deg)}
 .dsh-mail-history-toggle:hover .dsh-mail-history-chevron{color:var(--dsw-alias-label-primary)}
 .dsh-mail-history-body{margin-top:2px}
 .dsh-mail-history-day{padding:7px 8px 3px;font-size:11px;font-weight:600;color:var(--dsw-alias-label-secondary)}

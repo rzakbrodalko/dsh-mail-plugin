@@ -14,7 +14,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Account management moved from the header into an Account menu. Review actions sit in a sticky action bar that closes at the bottom edge of the detail pane; Save changes appears only for a dirty draft, and destructive history actions are more subdued while keeping their red outline.
 - Contact confirmation and error banners now span the full width of the contact editor instead of inheriting the page-level alert margins.
 - The Add sender to Contacts action uses quiet secondary styling while keeping the standard button height, font, and hit area.
-- README (English and Chinese) now embeds the review-gate and contact-profile screenshots. The refreshed review-gate screenshot has addresses, workspace names, and message content blurred.
+- README (English and Chinese) now embeds the review-gate and contact-profile screenshots. The refreshed review-gate screenshot has addresses and workspace names blurred while keeping the demonstration message visible.
 
 ## [1.14.2] - 2026-12-27
 

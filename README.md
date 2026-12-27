@@ -20,7 +20,7 @@ The runtime-independent form of the same review-gate pattern — a contract, a r
 
 ![An awaiting draft behind the Mail review gate](docs/images/review-gate.png)
 
-An agent-prepared draft is waiting for approval. The banner states that the agent cannot send it until you approve it; the draft has not been sent yet. Email addresses, workspace names, and the message content are blurred.
+An agent-prepared draft is waiting for approval. The banner states that the agent cannot send it until you approve it; the draft has not been sent yet. Email addresses and workspace names are blurred; the demonstration message remains visible.
 
 ### Contact profiles in Mail → Contacts
 

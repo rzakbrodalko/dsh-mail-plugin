@@ -1771,6 +1771,12 @@ window.__ModuleLoader__.load({
               : null,
           )
           : null,
+        h('details', { className: 'dsh-mail-more dsh-mail-sending-details' },
+          h('summary', null, t('Sending details')),
+          h('p', { className: 'dsh-mail-hint' },
+            t('The plain-text alternative is regenerated from this HTML when the draft is saved or sent. Sending uses the configured SMTP server and appends a copy to the Sent folder when the server allows it.'),
+          ),
+        ),
         h('div', { className: 'dsh-mail-actions dsh-mail-actionbar' },
           draft.status === 'pending_review'
             ? h('button', {
@@ -1843,12 +1849,6 @@ window.__ModuleLoader__.load({
           h('span', { className: 'dsh-mail-spacer' }),
           dirty ? h('span', { className: 'dsh-mail-unsaved' }, t('Unsaved changes')) : null,
           confirm === 'close' ? h('span', { className: 'dsh-mail-unsaved' }, t('Click again to discard.')) : null,
-        ),
-        h('details', { className: 'dsh-mail-more' },
-          h('summary', null, t('Sending details')),
-          h('p', { className: 'dsh-mail-hint' },
-            t('The plain-text alternative is regenerated from this HTML when the draft is saved or sent. Sending uses the configured SMTP server and appends a copy to the Sent folder when the server allows it.'),
-          ),
         ),
       )
     }
@@ -2434,7 +2434,7 @@ window.__ModuleLoader__.load({
 .dsh-mail-history-day{padding:7px 8px 3px;font-size:11px;font-weight:600;color:var(--dsw-alias-label-secondary)}
 .dsh-mail-history-more{appearance:none;border:0;background:transparent;color:var(--dsw-alias-brand-primary);font:inherit;font-size:12px;padding:6px 8px;cursor:pointer}
 .dsh-mail-history-more:hover{text-decoration:underline}
-.dsh-mail-detail{flex:1;min-width:0;overflow:auto;padding:20px clamp(18px,3vw,40px) 32px}
+.dsh-mail-detail{flex:1;min-width:0;overflow:auto;padding:20px clamp(18px,3vw,40px) 0}
 .dsh-mail-detail-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:10px}
 .dsh-mail-detail-title{margin:0;font-size:21px;line-height:28px;font-weight:600;overflow-wrap:anywhere}
 .dsh-mail-detail-tags{display:flex;align-items:center;gap:8px;flex:none;flex-wrap:wrap;justify-content:flex-end}
@@ -2536,7 +2536,7 @@ window.__ModuleLoader__.load({
 .dsh-mail-textarea.is-short{min-height:84px;font-family:inherit;font-size:13px}
 .dsh-mail-textarea:focus,.dsh-mail-input:focus{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
 .dsh-mail-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px}
-.dsh-mail-actionbar{position:sticky;bottom:-1px;z-index:2;margin-top:20px;padding:11px 0 2px;border-top:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base)}
+.dsh-mail-actionbar{position:sticky;bottom:0;z-index:2;margin:20px calc(-1 * clamp(18px,3vw,40px)) 0;padding:12px clamp(18px,3vw,40px) 14px;border-top:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);box-shadow:0 -8px 16px -16px color-mix(in srgb,var(--dsw-alias-label-primary) 28%,transparent)}
 .dsh-mail-spacer{flex:1}
 .dsh-mail-unsaved{font-size:12px;color:var(--dsw-alias-state-warn-primary)}
 .dsh-mail-button{appearance:none;height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;cursor:pointer;white-space:nowrap;transition:background-color .12s ease,border-color .12s ease,color .12s ease}

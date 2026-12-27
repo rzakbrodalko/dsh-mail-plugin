@@ -58,7 +58,7 @@ Works with any standard IMAP4rev1 + SMTP submission server that supports LOGIN o
 
 ## Requirements
 
-- DeepSeek Harness `>=0.2.2-rc.2 <0.3.0` or `^0.3.0-rc.2`, with the Web UI (the sidebar panel and review route need the Web carrier).
+- DeepSeek Harness `>=0.2.2-rc.2 <0.3.0`, `^0.3.0-rc.2`, or `^0.4.0-rc.1`, with the Web UI (the sidebar panel and review route need the Web carrier).
 - One or more IMAP accounts and matching SMTP submission accounts, usually the same mailbox per account.
 - A provider that allows IMAP/SMTP access. Gmail requires an app password; Microsoft accounts that require OAuth are not supported.
 
@@ -69,7 +69,7 @@ Works with any standard IMAP4rev1 + SMTP submission server that supports LOGIN o
 Install the package through **Plugins → Add plugin** and use the package spec:
 
 ```text
-dsh-mail-plugin@1.14.0
+dsh-mail-plugin@1.14.1
 ```
 
 The equivalent agent operation is `plugin_manager` with `action: "install_bundle"` and that spec as `target`. Installation is profile-wide and survives restart.
@@ -82,7 +82,7 @@ Install from npm with one command:
 dsh plugin --profile web add dsh-mail-plugin
 ```
 
-The package is also available as `dsh-mail-plugin@1.14.0` when an exact version is required. In Desktop, use **Plugins → Add plugin**; the same package is published to npm.
+The package is also available as `dsh-mail-plugin@1.14.1` when an exact version is required. In Desktop, use **Plugins → Add plugin**; the same package is published to npm.
 
 ### From GitHub
 

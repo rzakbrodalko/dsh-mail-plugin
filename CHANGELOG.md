@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.14.1] - 2026-12-27
+
+### Fixed
+
+- DSH `0.4.0-rc.1` compatibility: the plugin now declares `^0.4.0-rc.1` in `engines.dsh`.
+- Workspace directories are read through `workspace.defaultEnvironmentId` and `environments.mainDirectory()` on DSH 0.4, with the previous `workspace.path` fallback retained for DSH 0.3.
+- Agent sessions created without the Session Controller now use `agents.create()` on DSH 0.4, with the legacy `agentLoop` fallback retained for older releases.
+
 ## [1.14.0] - 2026-12-22
 
 ### Added

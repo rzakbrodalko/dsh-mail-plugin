@@ -1530,7 +1530,7 @@ window.__ModuleLoader__.load({
         !isNew && draft.sourceFrom?.length > 0 && draft.sourceContactExact !== true
           ? h('button', {
             type: 'button',
-            className: 'dsh-mail-button dsh-mail-sender-action',
+            className: 'dsh-mail-button is-quiet dsh-mail-sender-action',
             disabled: busy || contactBusy,
             onClick: async () => {
               setContactBusy(true)
